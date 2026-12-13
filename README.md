@@ -1,16 +1,17 @@
-# Management Mesin Bundling
+# Management Mesin Bundling — PT Orson Indonesia
 
-Aplikasi manajemen operasional dan pendataan mesin bundling PT Orson Indonesia.
+Web app untuk pendataan dan monitoring 10 mesin di area Bundling.
 
-## Tujuan
-Membangun satu pusat data untuk inventaris mesin bundling, kondisi mesin, riwayat perawatan, downtime, spare part, dan monitoring pekerjaan maintenance.
+## Modul versi awal
+- Dashboard ringkasan 10 mesin dan status operasional.
+- Master mesin: identitas dan spesifikasi.
+- Critical part per mesin dan rekap seluruh mesin.
+- Status Ready / On Maintenance dan catatan maintenance.
+- Formasi manpower Shift 1, Shift 2, dan Shift 3.
+- Penyimpanan prototipe menggunakan browser localStorage.
 
-## Status
-Tahap inisialisasi proyek. Struktur aplikasi dan modul akan dikembangkan berdasarkan kebutuhan operasional yang disepakati.
+## Menjalankan
+Buka `index.html` di browser atau deploy repository sebagai static site.
 
-## Prinsip pengembangan
-- Data mesin terpusat dan konsisten.
-- Riwayat perubahan dan perawatan terdokumentasi.
-- Hak akses pengguna dibatasi sesuai peran.
-- Tampilan responsif untuk desktop dan perangkat mobile.
-- Keamanan data menjadi prioritas.
+## Catatan data
+Versi ini menyimpan data di browser perangkat yang digunakan. Data belum tersinkron antar pengguna/perangkat dan belum menggunakan autentikasi atau database server. Integrasi database dan kontrol akses harus ditambahkan sebelum digunakan sebagai sistem operasional bersama.
