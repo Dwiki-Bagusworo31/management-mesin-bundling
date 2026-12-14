@@ -38,6 +38,20 @@
 @media(max-width:680px){.machine{min-height:150px;padding:15px}}
 \n.machine-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}.machine-tools .search{min-width:210px}@media(max-width:680px){.machine-tools{width:100%;justify-content:stretch}.machine-tools .search{flex:1;min-width:0}.machine-tools .btn{white-space:nowrap}}\n
 /* Low-glare dark operations theme */
+
+/* Contrast correction: ensure every machine card label remains readable */
+.machine{color:#eaf1f7!important}
+.machine h3{color:#f4f7fb!important;font-weight:800!important}
+.machine .machinecode{color:#b7c6d4!important}
+.machine .machinefoot,.machine .machinefoot span{color:#c9d5df!important}
+.machine .machinehead{color:#eaf1f7!important}
+.machine .pill.ready{color:#8be5b8!important}
+.machine .pill.maint{color:#ffd18a!important}
+.machine .pill .dot{background:currentColor!important}
+.crumb{color:#b6c4d1!important}
+.crumb b{color:#f0f4f8!important}
+.user{color:#e7edf3!important}
+
 :root{color-scheme:dark;--navy:#101a25;--navy2:#20364a;--teal:#36a69b;--bg:#151f2b;--card:#202c39;--line:#394958;--muted:#a5b3c1;--ink:#e7edf3;--green:#4ac18b;--amber:#e5ad55;--red:#e07878;--shadow:0 8px 22px rgba(0,0,0,.18)}
 body{background:var(--bg)!important;color:var(--ink)!important}
 .topbar{background:#1b2734!important;border-color:var(--line)!important}
