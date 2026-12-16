@@ -118,7 +118,7 @@
       const rows = machines.map((m, i) => ({
         machine_id: Number(m.id) || i + 1,
         machine_code: m.code || 'MB-' + String(i + 1).padStart(3, '0'),
-        data: JSON.stringify(m)
+        data: m
       }));
       const { error } = await client.from(TABLE).upsert(rows, { onConflict: 'machine_id' });
       if (error) throw error;
