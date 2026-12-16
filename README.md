@@ -31,7 +31,7 @@ This branch adds a preview integration with the Supabase project for shared mach
 1. An administrator must create at least one Supabase Auth user. The project currently has zero Auth users, so login cannot yet be tested.
 2. Test login, cloud loading, saving, and restoring from a browser backup before merging.
 3. The current table stores a complete machine object per row. Simultaneous edits by multiple users to the same machine can overwrite one another; a normalized activity/history schema and conflict handling are still needed before wider operational rollout.
-4. The current RLS policies allow any authenticated user to read, insert, update, and delete all machine rows. This is a shared-team model, not role-based authorization. Review permissions before production.
+4. Database grants were tightened: anonymous access is revoked, and authenticated users can read, insert, and update machine rows; direct row deletion is blocked. The remaining RLS policies still allow every authenticated user to access all 10 machine rows. This is a shared-team model, not role-based authorization. Add role-based controls before production if operators, supervisors, and administrators need different permissions.
 5. Configure Cloudflare Pages to deploy this static site from the repository root. No build command is required; use the root directory as the output directory. Keep GitHub Pages unchanged until the Cloudflare deployment is verified.
 
 This is a staging implementation, not a production release.
