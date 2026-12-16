@@ -160,13 +160,17 @@
 
     if (!hasOperationalData(cloudMachines) && hasOperationalData(localMachines || [])) {
       const importLocal = window.confirm(
-        'Database pusat masih kosong, tetapi browser ini memiliki catatan lokal. Impor catatan lokal ke database pusat sekarang? Pilih Batal untuk menggunakan data database yang kosong. Data lokal tidak dihapus.'
+        'Database pusat masih kosong, tetapi browser ini memiliki catatan lokal. Pilih OK untuk mengimpor catatan lokal ke database pusat. Jika memilih Batal, aplikasi akan mengunduh file backup lokal terlebih dahulu sebelum memakai database pusat yang masih kosong.'
       );
       if (importLocal) {
         machines = localMachines;
         localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(machines));
         await writeCloud();
         return;
+      } else {
+        // Preserve the old browser-only data before the cloud snapshot replaces the active cache.
+        machines = localMachines;
+        exportMachineBackup();
       }
     }
 
