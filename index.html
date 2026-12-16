@@ -149,8 +149,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #278f88!important;outl
 <div class="toast" id="toast"></div>
 <script>
 const KEY='orson_bundling_machines_v1';
+const newBlankProduction=()=>{const now=new Date(),date=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);return {date,startTime:'',endTime:'',output:'',product:'',manpowerSnapshot:[],snapshotTakenAt:new Date().toISOString()}};
 const blank=()=>Array.from({length:10},(_,i)=>({id:i+1,code:'MB-'+String(i+1).padStart(3,'0'),name:'Mesin Bundling '+(i+1),brand:'',model:'',capacity:'',year:'',location:'Area Bundling',description:'',status:'Standby',parts:[],shifts:{1:[{name:'',role:''},{name:'',role:''},{name:'',role:''}],2:[{name:'',role:''},{name:'',role:''},{name:'',role:''}],3:[{name:'',role:''},{name:'',role:''},{name:'',role:''}]},shiftProduction:{1:[newBlankProduction()],2:[newBlankProduction()],3:[newBlankProduction()]}}));
-function newBlankProduction(){const now=new Date(),date=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);return {date,startTime:'',endTime:'',output:'',product:'',manpowerSnapshot:[],snapshotTakenAt:new Date().toISOString()}}
 function ensureShiftEntryTemplate(m){let changed=false;if(!m.shifts||typeof m.shifts!=='object')m.shifts={};if(!m.shiftProduction||typeof m.shiftProduction!=='object')m.shiftProduction={};[1,2,3].forEach(shift=>{if(!Array.isArray(m.shifts[shift])){m.shifts[shift]=[];changed=true}while(m.shifts[shift].length<3){m.shifts[shift].push({name:'',role:''});changed=true}if(!Array.isArray(m.shiftProduction[shift])){m.shiftProduction[shift]=[];changed=true}if(m.shiftProduction[shift].length===0){m.shiftProduction[shift].push(newBlankProduction());changed=true}});return changed}
 const REQUIRED_PARTS=['BALL BEARING','BEARING LINEAR GUIDE RAIL','CUTTER','ROLL','BELT PLASTIK','HEATER'];let partsCatalogChanged=false;
 let machines=load(),current=1,activeTab='info',view='dashboard';
