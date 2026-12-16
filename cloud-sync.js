@@ -1,0 +1,261 @@
+/* Supabase cloud-sync preview for Management Mesin Bundling.
+   Uses only the public publishable key. Never put service_role/secret keys in browser code.
+*/
+(() => {
+  'use strict';
+
+  const SUPABASE_URL = 'https://xxtmhiycwjnhmtoawosq.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_oAIzPkjoVu0QOL3AoUcVpw_O6Xq0BB_';
+  const TABLE = 'machine_records';
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #cloudGate{position:fixed;inset:0;z-index:99999;background:rgba(8,22,36,.78);display:grid;place-items:center;padding:20px}
+    #cloudGate .gate-card{width:min(430px,100%);background:#fff;border-radius:16px;padding:30px;box-shadow:0 24px 80px #0004;color:#1c2d3f}
+    #cloudGate h2{margin:0 0 8px;font-size:23px}#cloudGate p{color:#718096;line-height:1.55;font-size:13px}
+    #cloudGate label{display:block;font-size:12px;font-weight:700;margin:16px 0 6px}
+    #cloudGate input{width:100%;padding:12px;border:1px solid #d8e0e8;border-radius:8px;font:inherit}
+    #cloudGate button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:8px;background:#147d78;color:#fff;font-weight:800;cursor:pointer}
+    #cloudGate button:disabled{opacity:.6;cursor:wait}#cloudGate .gate-error{color:#b42318;min-height:18px;font-size:12px}
+    #cloudSyncStatus{position:fixed;right:18px;bottom:16px;z-index:9998;background:#10263b;color:white;padding:9px 13px;border-radius:8px;font-size:11px;box-shadow:0 4px 18px #10263b30}
+    #cloudSignOut{position:fixed;right:18px;top:82px;z-index:9997;border:1px solid #d8e0e8;background:#fff;color:#334155;padding:7px 10px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer}
+  `;
+  document.head.appendChild(style);
+
+  const gate = document.createElement('div');
+  gate.id = 'cloudGate';
+  gate.innerHTML = `
+    <form class="gate-card" id="cloudLoginForm">
+      <div style="font-size:10px;font-weight:800;letter-spacing:.15em;color:#147d78;margin-bottom:12px">PT ORSON INDONESIA</div>
+      <h2>Management Mesin Bundling</h2>
+      <p>Masuk menggunakan akun yang telah dibuat oleh administrator. Data aplikasi akan dimuat dari database bersama.</p>
+      <label for="cloudEmail">Email</label>
+      <input id="cloudEmail" type="email" autocomplete="username" required placeholder="nama@perusahaan.com">
+      <label for="cloudPassword">Password</label>
+      <input id="cloudPassword" type="password" autocomplete="current-password" required placeholder="Masukkan password">
+      <div class="gate-error" id="cloudLoginError" role="alert"></div>
+      <button id="cloudLoginButton" type="submit">Masuk ke aplikasi</button>
+      <p style="font-size:11px;margin-bottom:0">Belum memiliki akun? Minta administrator membuat akun melalui Supabase Auth. Pendaftaran publik tidak dibuka.</p>
+    </form>`;
+  document.body.appendChild(gate);
+
+  const status = document.createElement('div');
+  status.id = 'cloudSyncStatus';
+  status.textContent = 'Menunggu autentikasi';
+  status.hidden = true;
+  document.body.appendChild(status);
+
+  const signOut = document.createElement('button');
+  signOut.id = 'cloudSignOut';
+  signOut.textContent = 'Keluar';
+  signOut.hidden = true;
+  document.body.appendChild(signOut);
+
+  const client = window.supabase?.createClient
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      })
+    : null;
+
+  let activeSession = null;
+  let syncing = false;
+  let syncTimer = null;
+  let hydrating = false;
+
+  function setStatus(message) {
+    status.textContent = message;
+    status.hidden = !activeSession;
+  }
+
+  function parseMachineData(value) {
+    if (typeof value === 'string') return JSON.parse(value);
+    return value && typeof value === 'object' ? value : null;
+  }
+
+  function hasOperationalData(list) {
+    return Array.isArray(list) && list.some(m => {
+      const basic = ['brand','model','capacity','year','description'].some(k => String(m[k] || '').trim());
+      const partData = (m.parts || []).some(p => String(p.spec || p.note || p.photo || '').trim());
+      const manpower = [1,2,3].some(s => (m.shifts?.[s] || []).some(p => String(p.name || '').trim()));
+      const production = [1,2,3].some(s => (m.shiftProduction?.[s] || []).some(p =>
+        String(p.output ?? '').trim() || String(p.product || '').trim() || p.startTime || p.endTime
+      ));
+      return basic || partData || manpower || production;
+    });
+  }
+
+  function normalizeMachines(list) {
+    const normalized = list.map((m, i) => ({
+      ...m,
+      id: Number(m.id) || i + 1,
+      code: m.code || m.machine_code || 'MB-' + String(i + 1).padStart(3, '0'),
+      name: m.name || 'Mesin Bundling ' + (i + 1),
+      status: m.status === 'Ready' ? 'Standby' : (['Running','Standby','On Maintenance'].includes(m.status) ? m.status : 'Standby'),
+      parts: Array.isArray(m.parts) ? m.parts : [],
+      shifts: m.shifts || {1:[],2:[],3:[]},
+      shiftProduction: m.shiftProduction || {1:[],2:[],3:[]}
+    }));
+    normalized.forEach(m => {
+      if (typeof ensureShiftEntryTemplate === 'function') ensureShiftEntryTemplate(m);
+      if (Array.isArray(REQUIRED_PARTS)) {
+        const existing = new Set(m.parts.map(p => String(p.name || '').trim().toUpperCase()));
+        REQUIRED_PARTS.forEach(name => {
+          if (!existing.has(name)) m.parts.push({name, spec:'', note:'', photo:''});
+        });
+      }
+    });
+    return normalized;
+  }
+
+  async function writeCloud() {
+    if (!activeSession || syncing || !Array.isArray(machines) || machines.length !== 10) return;
+    syncing = true;
+    setStatus('Menyimpan ke database…');
+    try {
+      const rows = machines.map((m, i) => ({
+        machine_id: Number(m.id) || i + 1,
+        machine_code: m.code || 'MB-' + String(i + 1).padStart(3, '0'),
+        data: JSON.stringify(m)
+      }));
+      const { error } = await client.from(TABLE).upsert(rows, { onConflict: 'machine_id' });
+      if (error) throw error;
+      setStatus('Tersimpan di database');
+    } catch (error) {
+      console.error('Cloud sync failed:', error);
+      setStatus('Gagal sinkronisasi — periksa koneksi');
+      toast('Data tersimpan di browser, tetapi belum tersinkron ke database. Jangan tutup browser sebelum sinkronisasi berhasil.');
+    } finally {
+      syncing = false;
+    }
+  }
+
+  async function loadCloud() {
+    setStatus('Memuat data mesin…');
+    const { data, error } = await client.from(TABLE)
+      .select('machine_id,machine_code,data')
+      .order('machine_id', { ascending: true });
+    if (error) throw error;
+    if (!Array.isArray(data) || data.length !== 10) {
+      throw new Error('Database harus berisi tepat 10 record mesin. Data tidak diubah.');
+    }
+    const cloudMachines = normalizeMachines(data.map(row => {
+      const parsed = parseMachineData(row.data);
+      if (!parsed) throw new Error('Format data mesin di database tidak valid.');
+      return {...parsed, id: row.machine_id, code: row.machine_code};
+    }));
+
+    let localMachines = null;
+    try {
+      const raw = localStorage.getItem('orson_bundling_machines_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 10) localMachines = normalizeMachines(parsed);
+      }
+    } catch (e) {
+      console.warn('Local cache could not be read:', e);
+    }
+
+    if (!hasOperationalData(cloudMachines) && hasOperationalData(localMachines || [])) {
+      const importLocal = window.confirm(
+        'Database pusat masih kosong, tetapi browser ini memiliki catatan lokal. Impor catatan lokal ke database pusat sekarang? Pilih Batal untuk menggunakan data database yang kosong. Data lokal tidak dihapus.'
+      );
+      if (importLocal) {
+        machines = localMachines;
+        localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(machines));
+        await writeCloud();
+        return;
+      }
+    }
+
+    machines = cloudMachines;
+    localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(machines));
+    if (!hasOperationalData(cloudMachines)) {
+      await writeCloud();
+    }
+  }
+
+  const originalSave = window.save;
+  window.save = function() {
+    const saved = typeof originalSave === 'function' ? originalSave() : false;
+    if (saved && activeSession && !hydrating) {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => writeCloud(), 650);
+      setStatus('Perubahan menunggu sinkronisasi…');
+    }
+    return saved;
+  };
+
+  async function enterApp(session) {
+    activeSession = session;
+    gate.style.display = 'none';
+    signOut.hidden = false;
+    status.hidden = false;
+    hydrating = true;
+    try {
+      await loadCloud();
+      render();
+      setStatus('Terhubung ke database');
+    } catch (error) {
+      console.error('Cloud initialization failed:', error);
+      activeSession = null;
+      gate.style.display = 'grid';
+      signOut.hidden = true;
+      setStatus('Gagal memuat database');
+      document.getElementById('cloudLoginError').textContent = error.message || 'Tidak dapat memuat data dari database.';
+    } finally {
+      hydrating = false;
+    }
+  }
+
+  document.getElementById('cloudLoginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = document.getElementById('cloudLoginButton');
+    const errorBox = document.getElementById('cloudLoginError');
+    button.disabled = true;
+    button.textContent = 'Memeriksa akun…';
+    errorBox.textContent = '';
+    if (!client) {
+      errorBox.textContent = 'Library Supabase gagal dimuat. Periksa koneksi internet lalu muat ulang.';
+      button.disabled = false;
+      button.textContent = 'Masuk ke aplikasi';
+      return;
+    }
+    try {
+      const email = document.getElementById('cloudEmail').value.trim();
+      const password = document.getElementById('cloudPassword').value;
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await enterApp(data.session);
+    } catch (error) {
+      errorBox.textContent = error.message || 'Email atau password tidak sesuai.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Masuk ke aplikasi';
+    }
+  });
+
+  signOut.addEventListener('click', async () => {
+    if (!window.confirm('Keluar dari aplikasi? Pastikan status sinkronisasi sudah menunjukkan Tersimpan di database.')) return;
+    clearTimeout(syncTimer);
+    if (activeSession) await writeCloud();
+    await client.auth.signOut();
+    activeSession = null;
+    signOut.hidden = true;
+    gate.style.display = 'grid';
+    setStatus('Menunggu autentikasi');
+    document.getElementById('cloudPassword').value = '';
+  });
+
+  (async () => {
+    if (!client) {
+      document.getElementById('cloudLoginError').textContent = 'Library Supabase gagal dimuat. Periksa koneksi internet lalu muat ulang.';
+      return;
+    }
+    const { data, error } = await client.auth.getSession();
+    if (error) {
+      document.getElementById('cloudLoginError').textContent = error.message;
+      return;
+    }
+    if (data.session) await enterApp(data.session);
+  })();
+})();
