@@ -74,7 +74,10 @@
 
   function hasOperationalData(list) {
     return Array.isArray(list) && list.some(m => {
-      const basic = ['brand','model','capacity','year','description'].some(k => String(m[k] || '').trim());
+      const basic = ['brand','model','capacity','year','description'].some(k => String(m[k] || '').trim())
+        || (m.name && m.name !== 'Mesin Bundling ' + m.id)
+        || (m.location && m.location !== 'Area Bundling')
+        || (m.status && !['Ready','Standby'].includes(m.status));
       const partData = (m.parts || []).some(p => String(p.spec || p.note || p.photo || '').trim());
       const manpower = [1,2,3].some(s => (m.shifts?.[s] || []).some(p => String(p.name || '').trim()));
       const production = [1,2,3].some(s => (m.shiftProduction?.[s] || []).some(p =>
