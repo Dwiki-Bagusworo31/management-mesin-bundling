@@ -111,7 +111,7 @@
   }
 
   async function writeCloud() {
-    if (!activeSession || syncing || !Array.isArray(machines) || machines.length !== 10) return;
+    if (!activeSession || syncing || !Array.isArray(machines) || machines.length !== 15) return;
     syncing = true;
     setStatus('Menyimpan ke database…');
     try {
@@ -138,21 +138,26 @@
       .select('machine_id,machine_code,data')
       .order('machine_id', { ascending: true });
     if (error) throw error;
-    if (!Array.isArray(data) || data.length !== 10) {
-      throw new Error('Database harus berisi tepat 10 record mesin. Data tidak diubah.');
+    if (!Array.isArray(data) || data.length > 15) {
+      throw new Error('Database berisi jumlah record mesin yang tidak sesuai (maksimal 15). Data tidak diubah.');
     }
-    const cloudMachines = normalizeMachines(data.map(row => {
+    const cloudRows = data.map(row => {
       const parsed = parseMachineData(row.data);
       if (!parsed) throw new Error('Format data mesin di database tidak valid.');
       return {...parsed, id: row.machine_id, code: row.machine_code};
-    }));
+    });
+    // Tambahkan kerangka kosong hanya untuk ID mesin yang belum ada di database.
+    // Data master/riwayat dari record yang sudah ada tidak disentuh.
+    const existingIds = new Set(cloudRows.map(m => Number(m.id)));
+    const missingRows = blank().filter(m => !existingIds.has(Number(m.id)));
+    const cloudMachines = normalizeMachines([...cloudRows, ...missingRows]);
 
     let localMachines = null;
     try {
       const raw = localStorage.getItem('orson_bundling_machines_v1');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length === 10) localMachines = normalizeMachines(parsed);
+        if (Array.isArray(parsed) && parsed.length === 15) localMachines = normalizeMachines(parsed);
       }
     } catch (e) {
       console.warn('Local cache could not be read:', e);
