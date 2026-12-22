@@ -185,7 +185,19 @@
     // Tambahkan kerangka kosong hanya untuk ID mesin yang belum ada di database.
     // Data master/riwayat dari record yang sudah ada tidak disentuh.
     const existingIds = new Set(cloudRows.map(m => Number(m.id)));
-    const missingRows = blank().filter(m => !existingIds.has(Number(m.id)));
+    const missingRows = Array.from({ length: 15 }, (_, i) => {
+      const id = i + 1;
+      return {
+        id,
+        code: 'MB-' + String(id).padStart(3, '0'),
+        name: 'Mesin Bundling ' + id,
+        brand: '', model: '', capacity: '', year: '',
+        location: 'Area Bundling', description: '', status: 'Standby',
+        parts: [],
+        shifts: { 1: [{name:'',role:''},{name:'',role:''},{name:'',role:''}], 2: [{name:'',role:''},{name:'',role:''},{name:'',role:''}], 3: [{name:'',role:''},{name:'',role:''},{name:'',role:''}] },
+        shiftProduction: { 1: [], 2: [], 3: [] }
+      };
+    }).filter(m => !existingIds.has(Number(m.id)));
     const cloudMachines = normalizeMachines([...cloudRows, ...missingRows]);
 
     let localMachines = null;
