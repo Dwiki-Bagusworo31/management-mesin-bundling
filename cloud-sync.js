@@ -61,6 +61,8 @@
   let syncing = false;
   let syncTimer = null;
   let hydrating = false;
+  let queuedSync = false;
+  const lastCloudSnapshot = new Map();
 
   function setStatus(message) {
     status.textContent = message;
@@ -111,39 +113,73 @@
   }
 
   async function writeCloud() {
-    if (!activeSession || syncing || !Array.isArray(machines) || machines.length !== 15) return;
+    if (!activeSession || !Array.isArray(machines) || machines.length !== 15) return;
+    if (syncing) { queuedSync = true; return; }
     syncing = true;
-    setStatus('Menyimpan ke database…');
+    setStatus('Menyimpan perubahan ke database…');
     try {
-      const rows = machines.map((m, i) => ({
-        machine_id: Number(m.id) || i + 1,
-        machine_code: m.code || 'MB-' + String(i + 1).padStart(3, '0'),
-        data: m
-      }));
-      const { error } = await client.from(TABLE).upsert(rows, { onConflict: 'machine_id' });
-      if (error) throw error;
+      for (let i = 0; i < machines.length; i++) {
+        const m = machines[i];
+        const machineId = Number(m.id) || i + 1;
+        const machineCode = m.code || 'MB-' + String(i + 1).padStart(3, '0');
+        const previous = lastCloudSnapshot.get(machineId);
+        const serialized = JSON.stringify(m);
+        if (previous && previous.serialized === serialized) continue;
+
+        const updatedAt = new Date().toISOString();
+        if (previous) {
+          // Optimistic concurrency: only update this machine if its cloud version
+          // is still the version this browser last loaded/saved.
+          const { data, error } = await client.from(TABLE)
+            .update({ machine_code: machineCode, data: m, updated_at: updatedAt })
+            .eq('machine_id', machineId)
+            .eq('updated_at', previous.updatedAt)
+            .select('machine_id,updated_at');
+          if (error) throw error;
+          if (!data || data.length !== 1) {
+            throw new Error('Konflik edit pada ' + machineCode + '. Muat ulang data terbaru sebelum menyimpan lagi.');
+          }
+          lastCloudSnapshot.set(machineId, { serialized, updatedAt: data[0].updated_at });
+        } else {
+          const { data, error } = await client.from(TABLE)
+            .insert({ machine_id: machineId, machine_code: machineCode, data: m, updated_at: updatedAt })
+            .select('machine_id,updated_at');
+          if (error) throw error;
+          lastCloudSnapshot.set(machineId, { serialized, updatedAt: data[0].updated_at });
+        }
+      }
       setStatus('Tersimpan di database');
     } catch (error) {
       console.error('Cloud sync failed:', error);
-      setStatus('Gagal sinkronisasi — periksa koneksi');
-      toast('Data tersimpan di browser, tetapi belum tersinkron ke database. Jangan tutup browser sebelum sinkronisasi berhasil.');
+      setStatus('Sinkronisasi gagal — ' + (error.message || 'periksa koneksi'));
+      toast('Sinkronisasi gagal. Data lokal dipertahankan. Jangan lanjut mengedit sebelum konflik/koneksi diperiksa.');
     } finally {
       syncing = false;
+      if (queuedSync) {
+        queuedSync = false;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => writeCloud(), 150);
+      }
     }
   }
 
   async function loadCloud() {
     setStatus('Memuat data mesin…');
     const { data, error } = await client.from(TABLE)
-      .select('machine_id,machine_code,data')
+      .select('machine_id,machine_code,data,updated_at')
       .order('machine_id', { ascending: true });
     if (error) throw error;
     if (!Array.isArray(data) || data.length > 15) {
       throw new Error('Database berisi jumlah record mesin yang tidak sesuai (maksimal 15). Data tidak diubah.');
     }
+    lastCloudSnapshot.clear();
     const cloudRows = data.map(row => {
       const parsed = parseMachineData(row.data);
       if (!parsed) throw new Error('Format data mesin di database tidak valid.');
+      lastCloudSnapshot.set(Number(row.machine_id), {
+        serialized: JSON.stringify(parsed),
+        updatedAt: row.updated_at
+      });
       return {...parsed, id: row.machine_id, code: row.machine_code};
     });
     // Tambahkan kerangka kosong hanya untuk ID mesin yang belum ada di database.
