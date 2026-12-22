@@ -69,12 +69,15 @@
     : null;
 
   let activeSession = null;
+  appBridge.saveBoxConfigurations = saveBoxConfigurations;
   let syncing = false;
   let syncTimer = null;
   let hydrating = false;
   let queuedSync = false;
   let remoteRefreshTimer = null;
   const lastCloudSnapshot = new Map();
+  let boxConfigSnapshot = '[]';
+  let boxConfigSyncing = false;
 
   function setStatus(message) {
     status.textContent = message;
@@ -223,7 +226,95 @@
 
   function startRemoteRefresh() {
     clearInterval(remoteRefreshTimer);
-    remoteRefreshTimer = setInterval(refreshRemoteChanges, 8000);
+    remoteRefreshTimer = setInterval(() => { refreshRemoteChanges(); refreshBoxConfigurations(); }, 8000);
+  }
+
+  async function fetchBoxConfigurations() {
+    const { data, error } = await client.from('box_configurations')
+      .select('id,product_weight,packaging,pcs,bundles_per_box,description,is_active,created_at,updated_at')
+      .order('product_weight', { ascending: true })
+      .order('packaging', { ascending: true })
+      .order('pcs', { ascending: true })
+      .order('bundles_per_box', { ascending: true });
+    if (error) throw error;
+    const rows = Array.isArray(data) ? data : [];
+    appBridge.setBoxConfigurations(rows);
+    boxConfigSnapshot = JSON.stringify(rows);
+    return rows;
+  }
+
+  async function saveBoxConfigurations(rows) {
+    if (!activeSession || boxConfigSyncing) {
+      appBridge.toast('Database belum siap atau penyimpanan sedang berjalan.');
+      return false;
+    }
+    boxConfigSyncing = true;
+    setStatus('Menyimpan konfigurasi BOX…');
+    try {
+      const { data: existing, error: readError } = await client.from('box_configurations')
+        .select('id,product_weight,packaging,pcs,bundles_per_box,description,is_active');
+      if (readError) throw readError;
+      const wanted = Array.isArray(rows) ? rows : [];
+      const wantedIds = new Set(wanted.filter(r => /^[0-9a-f-]{36}$/i.test(String(r.id))).map(r => String(r.id)));
+      for (const row of wanted) {
+        const payload = {
+          product_weight: Number(row.product_weight),
+          packaging: row.packaging,
+          pcs: Number(row.pcs),
+          bundles_per_box: Number(row.bundles_per_box),
+          description: String(row.description || ''),
+          is_active: row.is_active !== false,
+          updated_at: new Date().toISOString()
+        };
+        if (/^[0-9a-f-]{36}$/i.test(String(row.id))) {
+          const { error } = await client.from('box_configurations').update(payload).eq('id', row.id);
+          if (error) throw error;
+        } else {
+          const { error } = await client.from('box_configurations').insert(payload);
+          if (error) throw error;
+        }
+      }
+      const desiredKeys = new Set(wanted.map(r => [Number(r.product_weight),r.packaging,Number(r.pcs),Number(r.bundles_per_box)].join('|')));
+      const removeIds = (existing || []).filter(r => !desiredKeys.has([Number(r.product_weight),r.packaging,Number(r.pcs),Number(r.bundles_per_box)].join('|'))).map(r => r.id);
+      if (removeIds.length) {
+        const { error } = await client.from('box_configurations').delete().in('id', removeIds);
+        if (error) throw error;
+      }
+      await fetchBoxConfigurations();
+      setStatus('Konfigurasi BOX tersimpan di database');
+      return true;
+    } catch (error) {
+      console.error('BOX configuration sync failed:', error);
+      setStatus('Gagal menyimpan konfigurasi BOX — ' + (error.message || 'periksa koneksi'));
+      appBridge.toast('Konfigurasi BOX gagal disimpan. Data database tidak dianggap berhasil diperbarui.');
+      return false;
+    } finally {
+      boxConfigSyncing = false;
+    }
+  }
+
+  async function refreshBoxConfigurations() {
+    if (!activeSession || boxConfigSyncing || syncing || hydrating) return;
+    try {
+      const { data, error } = await client.from('box_configurations')
+        .select('id,product_weight,packaging,pcs,bundles_per_box,description,is_active,created_at,updated_at')
+        .order('product_weight', { ascending: true })
+        .order('packaging', { ascending: true })
+        .order('pcs', { ascending: true })
+        .order('bundles_per_box', { ascending: true });
+      if (error) throw error;
+      const rows = Array.isArray(data) ? data : [];
+      const serialized = JSON.stringify(rows);
+      if (serialized !== boxConfigSnapshot) {
+        boxConfigSnapshot = serialized;
+        appBridge.setBoxConfigurations(rows);
+        if (typeof appBridge.render === 'function' && document.querySelector('[data-nav].active')?.dataset.nav === 'box-config') appBridge.render();
+        setStatus('Konfigurasi BOX terbaru dimuat dari database');
+      }
+    } catch (error) {
+      console.error('BOX configuration refresh failed:', error);
+      setStatus('Pembaruan konfigurasi BOX gagal — ' + (error.message || 'periksa koneksi'));
+    }
   }
 
   async function loadCloud() {
@@ -323,6 +414,7 @@
     hydrating = true;
     try {
       await loadCloud();
+      await fetchBoxConfigurations();
       appBridge.render();
       startRemoteRefresh();
       document.documentElement.classList.remove('auth-locked');
