@@ -293,11 +293,11 @@ document.addEventListener('click',event=>{
  const nav=event.target.closest('[data-nav]');
  if(nav){event.preventDefault();event.stopImmediatePropagation();setNav(nav.dataset.nav);return;}
  const openButton=event.target.closest('.machine-open-button');
- if(openButton){event.preventDefault();event.stopPropagation();const card=openButton.closest('.machine');if(card){const handler=card.getAttribute('onclick');const match=handler&&handler.match(/openMachine\\((\\d+)\\)/);if(match)openMachine(Number(match[1]));}return;}
+ if(openButton){event.preventDefault();event.stopPropagation();const card=openButton.closest('.machine');if(card){const handler=card.getAttribute('onclick');const match=handler&&handler.match(/openMachine\((\d+)\)/);if(match)openMachine(Number(match[1]));}return;}
  const machineCard=event.target.closest('.machine');
  if(machineCard&&!event.target.closest('button,label,input,select,a,[contenteditable="true"]')){
   const handler=machineCard.getAttribute('onclick');
-  const match=handler&&handler.match(/openMachine\\((\\d+)\\)/);
+  const match=handler&&handler.match(/openMachine\((\d+)\)/);
   if(match){event.preventDefault();openMachine(Number(match[1]));}
  }
 },true);
@@ -305,7 +305,7 @@ document.addEventListener('keydown',event=>{
  if((event.key==='Enter'||event.key===' ')&&event.target.matches('.machine')){
   event.preventDefault();
   const handler=event.target.getAttribute('onclick');
-  const match=handler&&handler.match(/openMachine\\((\\d+)\\)/);
+  const match=handler&&handler.match(/openMachine\((\d+)\)/);
   if(match)openMachine(Number(match[1]));
  }
 },true);
