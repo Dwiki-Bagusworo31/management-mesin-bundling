@@ -102,12 +102,11 @@
     }));
     normalized.forEach(m => {
       if (typeof ensureShiftEntryTemplate === 'function') ensureShiftEntryTemplate(m);
-      if (Array.isArray(REQUIRED_PARTS)) {
-        const existing = new Set(m.parts.map(p => String(p.name || '').trim().toUpperCase()));
-        REQUIRED_PARTS.forEach(name => {
-          if (!existing.has(name)) m.parts.push({name, spec:'', note:'', photo:''});
-        });
-      }
+      const requiredParts = ['BALL BEARING','BEARING LINEAR GUIDE RAIL','CUTTER','ROLL','BELT PLASTIK','HEATER'];
+      const existing = new Set(m.parts.map(p => String(p.name || '').trim().toUpperCase()));
+      requiredParts.forEach(name => {
+        if (!existing.has(name)) m.parts.push({name, spec:'', note:'', photo:''});
+      });
     });
     return normalized;
   }
