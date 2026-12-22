@@ -308,7 +308,8 @@
       if (serialized !== boxConfigSnapshot) {
         boxConfigSnapshot = serialized;
         appBridge.setBoxConfigurations(rows);
-        if (typeof appBridge.render === 'function' && document.querySelector('[data-nav].active')?.dataset.nav === 'box-config') appBridge.render();
+        const activeView = typeof appBridge.getView === 'function' ? appBridge.getView() : {};
+        if (typeof appBridge.render === 'function' && (activeView.view === 'box-config' || (activeView.view === 'detail' && activeView.activeTab === 'product'))) appBridge.render();
         setStatus('Konfigurasi BOX terbaru dimuat dari database');
       }
     } catch (error) {
