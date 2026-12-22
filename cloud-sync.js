@@ -7,6 +7,8 @@
   const SUPABASE_URL = 'https://xxtmhiycwjnhmtoawosq.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_oAIzPkjoVu0QOL3AoUcVpw_O6Xq0BB_';
   const TABLE = 'machine_records';
+  const appBridge = window.__managementBundlingBridge;
+  if (!appBridge) throw new Error('Jembatan aplikasi tidak ditemukan. Periksa urutan pemuatan script.');
 
   const style = document.createElement('style');
   style.textContent = `
@@ -101,7 +103,7 @@
       shiftProduction: m.shiftProduction || {1:[],2:[],3:[]}
     }));
     normalized.forEach(m => {
-      if (typeof ensureShiftEntryTemplate === 'function') ensureShiftEntryTemplate(m);
+      if (typeof appBridge.ensureShiftEntryTemplate === 'function') appBridge.ensureShiftEntryTemplate(m);
       const requiredParts = ['BALL BEARING','BEARING LINEAR GUIDE RAIL','CUTTER','ROLL','BELT PLASTIK','HEATER'];
       const existing = new Set(m.parts.map(p => String(p.name || '').trim().toUpperCase()));
       requiredParts.forEach(name => {
@@ -112,13 +114,14 @@
   }
 
   async function writeCloud() {
-    if (!activeSession || !Array.isArray(machines) || machines.length !== 15) return;
+    const currentMachines = appBridge.getMachines();
+    if (!activeSession || !Array.isArray(currentMachines) || currentMachines.length !== 15) return;
     if (syncing) { queuedSync = true; return; }
     syncing = true;
     setStatus('Menyimpan perubahan ke database…');
     try {
-      for (let i = 0; i < machines.length; i++) {
-        const m = machines[i];
+      for (let i = 0; i < currentMachines.length; i++) {
+        const m = currentMachines[i];
         const machineId = Number(m.id) || i + 1;
         const machineCode = m.code || 'MB-' + String(i + 1).padStart(3, '0');
         const previous = lastCloudSnapshot.get(machineId);
@@ -151,7 +154,7 @@
     } catch (error) {
       console.error('Cloud sync failed:', error);
       setStatus('Sinkronisasi gagal — ' + (error.message || 'periksa koneksi'));
-      toast('Sinkronisasi gagal. Data lokal dipertahankan. Jangan lanjut mengedit sebelum konflik/koneksi diperiksa.');
+      appBridge.toast('Sinkronisasi gagal. Data lokal dipertahankan. Jangan lanjut mengedit sebelum konflik/koneksi diperiksa.');
     } finally {
       syncing = false;
       if (queuedSync) {
@@ -215,19 +218,19 @@
         'Database pusat masih kosong, tetapi browser ini memiliki catatan lokal. Pilih OK untuk mengimpor catatan lokal ke database pusat. Jika memilih Batal, aplikasi akan mengunduh file backup lokal terlebih dahulu sebelum memakai database pusat yang masih kosong.'
       );
       if (importLocal) {
-        machines = localMachines;
-        localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(machines));
+        appBridge.setMachines(localMachines);
+        localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(localMachines));
         await writeCloud();
         return;
       } else {
         // Preserve the old browser-only data before the cloud snapshot replaces the active cache.
-        machines = localMachines;
-        exportMachineBackup();
+        appBridge.setMachines(localMachines);
+        appBridge.exportMachineBackup();
       }
     }
 
-    machines = cloudMachines;
-    localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(machines));
+    appBridge.setMachines(cloudMachines);
+    localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(cloudMachines));
     if (!hasOperationalData(cloudMachines)) {
       await writeCloud();
     }
@@ -252,7 +255,7 @@
     hydrating = true;
     try {
       await loadCloud();
-      render();
+      appBridge.render();
       setStatus('Terhubung ke database');
     } catch (error) {
       console.error('Cloud initialization failed:', error);
