@@ -22,7 +22,7 @@
     #cloudGate button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:8px;background:#147d78;color:#fff;font-weight:800;cursor:pointer}
     #cloudGate button:disabled{opacity:.6;cursor:wait}#cloudGate .gate-error{color:#b42318;min-height:18px;font-size:12px}
     #cloudSyncStatus{position:fixed;right:18px;bottom:16px;z-index:9998;background:#10263b;color:white;padding:9px 13px;border-radius:8px;font-size:11px;box-shadow:0 4px 18px #10263b30}
-    #cloudSignOut{position:static;z-index:auto;border:1px solid #d8e0e8;background:transparent;color:inherit;padding:7px 10px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}#cloudSignOut:hover{background:rgba(255,255,255,.08)}
+    .topbar .user{display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap}.topbar .user #cloudSignOut{display:inline-flex!important;align-items:center;justify-content:center;position:static!important;inset:auto!important;transform:none!important;z-index:auto;border:1px solid #607487;background:transparent;color:inherit;padding:7px 11px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;margin-left:4px}.topbar .user #cloudSignOut:hover{background:rgba(255,255,255,.08)}@media(max-width:620px){.topbar{padding:0 12px}.topbar .user{gap:6px}.topbar .user #cloudSignOut{padding:6px 8px}}
   `;
   document.head.appendChild(style);
 
