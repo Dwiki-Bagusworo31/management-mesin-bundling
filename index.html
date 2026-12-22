@@ -349,6 +349,24 @@ async function deleteBoxConfiguration(id){const row=boxConfigurations.find(r=>r.
 function matchingBoxConfigurations(p){const weights=p.weights||[],packs=p.packaging||[],pcs=p.pcs||[];if(weights.length!==1||packs.length!==1||pcs.length!==1)return [];return boxConfigurations.filter(r=>r.is_active&&Number(r.product_weight)===Number(weights[0])&&r.packaging===packs[0]&&Number(r.pcs)===Number(pcs[0])).sort((a,b)=>Number(a.bundles_per_box)-Number(b.bundles_per_box))}
 function allParts(){return '<div class="pagehead"><div><div class="eyebrow">Maintenance reference</div><h1>Critical Part</h1><p>Rekap critical part dari seluruh mesin.</p></div></div><section class="panel"><div class="tablewrap"><table><thead><tr><th>Mesin</th><th>Kode</th><th>Nama Part</th><th>Spesifikasi</th></tr></thead><tbody>'+machines.flatMap(m=>m.parts.map(p=>'<tr><td>'+esc(m.name)+'</td><td>'+m.code+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.spec)+'</td></tr>')).join('')+'</tbody></table></div>'+(machines.every(m=>!m.parts.length)?'<div class="empty">Data critical part belum diisi.</div>':'')+'</section>'}
 function allManpower(){return '<div class="pagehead"><div><div class="eyebrow">Shift allocation</div><h1>Formasi Manpower</h1><p>Rekap nama personel berdasarkan mesin dan shift.</p></div></div><section class="panel"><div class="tablewrap"><table><thead><tr><th>Mesin</th><th>Shift 1</th><th>Shift 2</th><th>Shift 3</th><th>Total</th></tr></thead><tbody>'+machines.map(m=>'<tr><td><button class="back" onclick="openMachine('+m.id+')">'+esc(m.name)+'</button></td>'+[1,2,3].map(s=>'<td>'+(m.shifts[s]||[]).filter(p=>p.name).length+' orang</td>').join('')+'<td><b>'+[1,2,3].reduce((a,s)=>a+(m.shifts[s]||[]).filter(p=>p.name).length,0)+'</b></td></tr>').join('')+'</tbody></table></div></section>'}
+window.openMachine = openMachine;
+document.addEventListener('click', function(event) {
+  const openButton = event.target.closest('.machine-open-button');
+  if (openButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    const card = openButton.closest('.machine');
+    const machineId = card ? Number(card.dataset.machineId || (openButton.getAttribute('onclick') || '').match(/openMachine\\((\\d+)\\)/)?.[1]) : NaN;
+    if (Number.isFinite(machineId)) openMachine(machineId);
+    return;
+  }
+  const card = event.target.closest('.machine[data-machine-id]');
+  if (card && !event.target.closest('.machine-photo-actions,button,input,label')) {
+    event.preventDefault();
+    openMachine(Number(card.dataset.machineId));
+  }
+}, true);
+
 render();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
