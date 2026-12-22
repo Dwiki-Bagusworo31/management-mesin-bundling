@@ -1,37 +1,39 @@
 # Management Mesin Bundling — PT Orson Indonesia
 
-Web app untuk pendataan dan monitoring 10 mesin di area Bundling.
+Aplikasi pendataan dan monitoring bersama untuk 15 mesin bundling.
 
-## Modul versi awal
-- Dashboard ringkasan 10 mesin dan status operasional.
-- Master mesin: identitas dan spesifikasi.
-- Critical part per mesin dan rekap seluruh mesin.
-- Status Ready / On Maintenance dan catatan maintenance.
-- Formasi manpower Shift 1, Shift 2, dan Shift 3.
-- Penyimpanan prototipe menggunakan browser localStorage.
+## Modul aplikasi
+- Dashboard ringkasan status dan operasional 15 mesin.
+- Master mesin dan spesifikasi.
+- Critical parts per mesin.
+- Status mesin dan riwayat perbaikan/improvement beserta foto.
+- Formasi manpower Shift 1, 2, dan 3.
+- Catatan output dan produk per shift.
+- Riwayat produksi dan laporan berdasarkan periode.
+- Backup dan pemulihan data JSON.
 
-## Menjalankan
-Buka `index.html` di browser atau deploy repository sebagai static site.
+## Penyimpanan dan autentikasi
+- Data pusat disimpan pada Supabase project `xxtmhiycwjnhmtoawosq`, tabel `public.machine_records`.
+- Login menggunakan Supabase Auth email/password. Pendaftaran publik tidak dibuka.
+- Browser menyimpan cache lokal, tetapi data pusat Supabase menjadi sumber data saat sesi berhasil dimuat.
+- Integrasi cloud memuat 15 mesin. Perubahan hanya dikirim untuk mesin yang berubah.
+- Update menggunakan pemeriksaan `updated_at` (optimistic concurrency). Jika mesin yang sama berubah dari perangkat lain, penyimpanan ditolak sebagai konflik; data lokal tidak otomatis menimpa versi cloud.
+- Foto disimpan sebagai data URL pada record JSON. Perlu pemantauan ukuran record/database; migrasi ke Supabase Storage direkomendasikan bila ukuran foto bertambah.
+- RLS/grants saat ini mengizinkan pengguna terautentikasi membaca dan mengubah data bersama. Penghapusan langsung diblokir. Ini adalah model akses tim bersama, bukan pembatasan per-peran.
 
-## Catatan data
-Versi ini menyimpan data di browser perangkat yang digunakan. Data belum tersinkron antar pengguna/perangkat dan belum menggunakan autentikasi atau database server. Integrasi database dan kontrol akses harus ditambahkan sebelum digunakan sebagai sistem operasional bersama.
+## Branch dan deployment
+- `main` adalah versi produksi saat ini dan tidak boleh diganti sebelum pengujian staging lulus.
+- `feature/supabase-cloud-sync` adalah branch integrasi untuk pengujian.
+- Branch staging memuat `cloud-sync.js`, Supabase JS client, dan `wrangler.jsonc`.
+- File `index.html` memuat library Supabase dan `cloud-sync.js` pada halaman aplikasi utama.
+- Cloudflare Worker menggunakan static assets dari root repository. Build command tidak diperlukan; deploy command pada konfigurasi Worker menggunakan Wrangler.
+- Jangan merge ke `main` sebelum Preview Cloudflare benar-benar mengambil branch staging dan tes lintas perangkat berhasil.
 
-
-## Cloud sync preview (branch `feature/supabase-cloud-sync`)
-
-This branch adds a preview integration with the Supabase project for shared machine data:
-- Supabase JS client is pinned to version 2.120.1 and uses the project's publishable key only.
-- Sign-in uses Supabase Auth email/password. Public self-registration is intentionally not exposed.
-- The app loads and saves the 10 machine records in `public.machine_records`.
-- The existing browser cache is retained. If the cloud database is empty but this browser has operational records, the app asks before importing local records; declining triggers a downloadable backup before the empty cloud data is loaded.
-- The production branch `main` and its GitHub Pages deployment are not changed by this preview branch.
-
-### Required before using this branch
-
-1. An administrator must create at least one Supabase Auth user. The project currently has zero Auth users, so login cannot yet be tested.
-2. Test login, cloud loading, saving, and restoring from a browser backup before merging.
-3. The current table stores a complete machine object per row. Simultaneous edits by multiple users to the same machine can overwrite one another; a normalized activity/history schema and conflict handling are still needed before wider operational rollout.
-4. Supabase migration `tighten_machine_records_privileges` has been applied. Database grants were tightened: anonymous access is revoked, and authenticated users can read, insert, and update machine rows; direct row deletion is blocked. The remaining RLS policies still allow every authenticated user to access all 10 machine rows. This is a shared-team model, not role-based authorization. Add role-based controls before production if operators, supervisors, and administrators need different permissions.
-5. Configure Cloudflare Pages to deploy this static site from the repository root. No build command is required; use the root directory as the output directory. Keep GitHub Pages unchanged until the Cloudflare deployment is verified.
-
-This is a staging implementation, not a production release.
+## Checklist sebelum produksi
+1. Verifikasi deployment Preview berasal dari `feature/supabase-cloud-sync`.
+2. Uji login akun operasional.
+3. Pastikan 15 mesin dan data historis tampil.
+4. Uji edit satu mesin, reload, logout/login, dan perangkat kedua.
+5. Uji konflik saat dua perangkat mengedit mesin yang sama; pastikan konflik ditolak dan tidak menimpa data.
+6. Uji penyimpanan foto serta kapasitas data.
+7. Setelah semua tes lulus, buat pull request ke `main`, review perubahan, lalu merge dan verifikasi deployment produksi.
