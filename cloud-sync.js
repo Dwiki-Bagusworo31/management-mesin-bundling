@@ -10,9 +10,11 @@
   const appBridge = window.__managementBundlingBridge;
   if (!appBridge) throw new Error('Jembatan aplikasi tidak ditemukan. Periksa urutan pemuatan script.');
 
+  document.documentElement.classList.add('auth-locked');
   const style = document.createElement('style');
   style.textContent = `
-    #cloudGate{position:fixed;inset:0;z-index:99999;background:rgba(8,22,36,.78);display:grid;place-items:center;padding:20px}
+    html.auth-locked .shell, html.auth-locked #partPhotoLightbox, html.auth-locked #toast{display:none!important}
+    #cloudGate{position:fixed;inset:0;z-index:99999;background:#0b1724;display:grid;place-items:center;padding:20px}
     #cloudGate .gate-card{width:min(430px,100%);background:#fff;border-radius:16px;padding:30px;box-shadow:0 24px 80px #0004;color:#1c2d3f}
     #cloudGate h2{margin:0 0 8px;font-size:23px}#cloudGate p{color:#718096;line-height:1.55;font-size:13px}
     #cloudGate label{display:block;font-size:12px;font-weight:700;margin:16px 0 6px}
@@ -261,10 +263,12 @@
     try {
       await loadCloud();
       appBridge.render();
+      document.documentElement.classList.remove('auth-locked');
       setStatus('Terhubung ke database');
     } catch (error) {
       console.error('Cloud initialization failed:', error);
       activeSession = null;
+      document.documentElement.classList.add('auth-locked');
       gate.style.display = 'grid';
       signOut.hidden = true;
       setStatus('Gagal memuat database');
