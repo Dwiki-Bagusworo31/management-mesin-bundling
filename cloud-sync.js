@@ -73,6 +73,7 @@
   let syncTimer = null;
   let hydrating = false;
   let queuedSync = false;
+  let remoteRefreshTimer = null;
   const lastCloudSnapshot = new Map();
 
   function setStatus(message) {
@@ -174,6 +175,57 @@
     }
   }
 
+  async function refreshRemoteChanges() {
+    if (!activeSession || syncing || queuedSync || hydrating) return;
+    try {
+      const { data, error } = await client.from(TABLE)
+        .select('machine_id,machine_code,data,updated_at')
+        .order('machine_id', { ascending: true });
+      if (error) throw error;
+      if (!Array.isArray(data) || data.length > 15) throw new Error('Jumlah data mesin dari database tidak sesuai.');
+      const current = appBridge.getMachines();
+      if (!Array.isArray(current) || current.length !== 15) return;
+      const next = current.slice();
+      let changed = false;
+      let hasLocalEdits = false;
+
+      for (const row of data) {
+        const id = Number(row.machine_id);
+        const previous = lastCloudSnapshot.get(id);
+        if (!previous || previous.updatedAt === row.updated_at) continue;
+        const index = next.findIndex(m => Number(m.id) === id);
+        if (index < 0) continue;
+        if (JSON.stringify(next[index]) !== previous.serialized) {
+          hasLocalEdits = true;
+          continue;
+        }
+        const parsed = parseMachineData(row.data);
+        if (!parsed) throw new Error('Format data mesin dari database tidak valid.');
+        const normalized = normalizeMachines([{...parsed, id, code: row.machine_code}])[0];
+        next[index] = normalized;
+        lastCloudSnapshot.set(id, {serialized: JSON.stringify(normalized), updatedAt: row.updated_at});
+        changed = true;
+      }
+
+      if (changed) {
+        appBridge.setMachines(next);
+        localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(next));
+        appBridge.render();
+        setStatus('Data terbaru dari perangkat lain sudah dimuat');
+      } else if (hasLocalEdits) {
+        setStatus('Ada perubahan lokal belum tersimpan; perubahan perangkat lain menunggu');
+      }
+    } catch (error) {
+      console.error('Remote refresh failed:', error);
+      setStatus('Pemeriksaan pembaruan gagal — ' + (error.message || 'periksa koneksi'));
+    }
+  }
+
+  function startRemoteRefresh() {
+    clearInterval(remoteRefreshTimer);
+    remoteRefreshTimer = setInterval(refreshRemoteChanges, 8000);
+  }
+
   async function loadCloud() {
     setStatus('Memuat data mesin…');
     const { data, error } = await client.from(TABLE)
@@ -210,6 +262,13 @@
       };
     }).filter(m => !existingIds.has(Number(m.id)));
     const cloudMachines = normalizeMachines([...cloudRows, ...missingRows]);
+    cloudMachines.forEach(machine => {
+      const row = data.find(item => Number(item.machine_id) === Number(machine.id));
+      if (row) lastCloudSnapshot.set(Number(machine.id), {
+        serialized: JSON.stringify(machine),
+        updatedAt: row.updated_at
+      });
+    });
 
     let localMachines = null;
     try {
@@ -265,6 +324,7 @@
     try {
       await loadCloud();
       appBridge.render();
+      startRemoteRefresh();
       document.documentElement.classList.remove('auth-locked');
       setStatus('Terhubung ke database');
     } catch (error) {
@@ -310,6 +370,7 @@
   signOut.addEventListener('click', async () => {
     if (!window.confirm('Keluar dari aplikasi? Pastikan status sinkronisasi sudah menunjukkan Tersimpan di database.')) return;
     clearTimeout(syncTimer);
+    clearInterval(remoteRefreshTimer);
     if (activeSession) await writeCloud();
     await client.auth.signOut();
     activeSession = null;
