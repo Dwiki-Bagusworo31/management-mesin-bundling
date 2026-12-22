@@ -22,7 +22,7 @@
     #cloudGate button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:8px;background:#147d78;color:#fff;font-weight:800;cursor:pointer}
     #cloudGate button:disabled{opacity:.6;cursor:wait}#cloudGate .gate-error{color:#b42318;min-height:18px;font-size:12px}
     #cloudSyncStatus{position:fixed;right:18px;bottom:16px;z-index:9998;background:#10263b;color:white;padding:9px 13px;border-radius:8px;font-size:11px;box-shadow:0 4px 18px #10263b30}
-    #cloudSignOut{position:fixed;right:18px;top:82px;z-index:9997;border:1px solid #d8e0e8;background:#fff;color:#334155;padding:7px 10px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer}
+    #cloudSignOut{position:static;z-index:auto;border:1px solid #d8e0e8;background:transparent;color:inherit;padding:7px 10px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}#cloudSignOut:hover{background:rgba(255,255,255,.08)}
   `;
   document.head.appendChild(style);
 
@@ -54,6 +54,8 @@
   signOut.textContent = 'Keluar';
   signOut.hidden = true;
   document.body.appendChild(signOut);
+  const topbarUser = document.querySelector('.topbar .user');
+  if (topbarUser) topbarUser.appendChild(signOut);
 
   const client = window.supabase?.createClient
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
