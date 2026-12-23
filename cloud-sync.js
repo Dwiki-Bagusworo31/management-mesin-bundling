@@ -224,9 +224,17 @@
     }
   }
 
+  let boxConfigRefreshTimer = null;
   function startRemoteRefresh() {
     clearInterval(remoteRefreshTimer);
-    remoteRefreshTimer = setInterval(() => { refreshRemoteChanges(); refreshBoxConfigurations(); }, 8000);
+    clearInterval(boxConfigRefreshTimer);
+    // Riwayat/mesin tetap diperiksa berkala; master BOX tidak perlu dibaca setiap 8 detik.
+    remoteRefreshTimer = setInterval(() => { refreshRemoteChanges(); }, 8000);
+    boxConfigRefreshTimer = setInterval(() => { refreshBoxConfigurations(); }, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') { refreshRemoteChanges(); refreshBoxConfigurations(); }
+    });
+    window.addEventListener('focus', () => { refreshBoxConfigurations(); });
   }
 
   async function fetchBoxConfigurations() {
@@ -249,44 +257,68 @@
       return false;
     }
     boxConfigSyncing = true;
-    setStatus('Menyimpan konfigurasi BOX…');
+    setStatus('Menyimpan perubahan konfigurasi BOX…');
     try {
-      const { data: existing, error: readError } = await client.from('box_configurations')
-        .select('id,product_weight,packaging,pcs,bundles_per_box,description,is_active');
-      if (readError) throw readError;
       const wanted = Array.isArray(rows) ? rows : [];
-      const wantedIds = new Set(wanted.filter(r => /^[0-9a-f-]{36}$/i.test(String(r.id))).map(r => String(r.id)));
+      const previousRows = JSON.parse(boxConfigSnapshot || '[]');
+      const previousById = new Map(previousRows.map(row => [String(row.id), row]));
+      const wantedIds = new Set(wanted.filter(row => /^[0-9a-f-]{36}$/i.test(String(row.id))).map(row => String(row.id)));
+      const inserts = [];
+      let updatedCount = 0;
+
+      // Hanya kirim baris yang benar-benar berubah. Baris lain tidak disentuh.
       for (const row of wanted) {
         const payload = {
           product_weight: Number(row.product_weight),
-          packaging: row.packaging,
+          packaging: String(row.packaging || ''),
           pcs: Number(row.pcs),
           bundles_per_box: Number(row.bundles_per_box),
           description: String(row.description || ''),
-          is_active: row.is_active !== false,
-          updated_at: new Date().toISOString()
+          is_active: row.is_active !== false
         };
-        if (/^[0-9a-f-]{36}$/i.test(String(row.id))) {
-          const { error } = await client.from('box_configurations').update(payload).eq('id', row.id);
-          if (error) throw error;
-        } else {
-          const { error } = await client.from('box_configurations').insert(payload);
-          if (error) throw error;
+        if (!/^[0-9a-f-]{36}$/i.test(String(row.id))) {
+          inserts.push(payload);
+          continue;
         }
+        const previous = previousById.get(String(row.id));
+        if (!previous) {
+          inserts.push(payload);
+          continue;
+        }
+        const unchanged = Number(previous.product_weight) === payload.product_weight
+          && previous.packaging === payload.packaging
+          && Number(previous.pcs) === payload.pcs
+          && Number(previous.bundles_per_box) === payload.bundles_per_box
+          && String(previous.description || '') === payload.description
+          && Boolean(previous.is_active) === payload.is_active;
+        if (unchanged) continue;
+        const { error } = await client.from('box_configurations')
+          .update({...payload, updated_at: new Date().toISOString()})
+          .eq('id', row.id);
+        if (error) throw error;
+        updatedCount++;
       }
-      const desiredKeys = new Set(wanted.map(r => [Number(r.product_weight),r.packaging,Number(r.pcs),Number(r.bundles_per_box)].join('|')));
-      const removeIds = (existing || []).filter(r => !desiredKeys.has([Number(r.product_weight),r.packaging,Number(r.pcs),Number(r.bundles_per_box)].join('|'))).map(r => r.id);
-      if (removeIds.length) {
-        const { error } = await client.from('box_configurations').delete().in('id', removeIds);
+
+      if (inserts.length) {
+        const { error } = await client.from('box_configurations').insert(inserts);
         if (error) throw error;
       }
+
+      // Hapus hanya ID server yang memang dihilangkan dari daftar oleh aksi Hapus pengguna.
+      const removedIds = previousRows.filter(row => !wantedIds.has(String(row.id))).map(row => row.id);
+      if (removedIds.length) {
+        const { error } = await client.from('box_configurations').delete().in('id', removedIds);
+        if (error) throw error;
+      }
+
       await fetchBoxConfigurations();
-      setStatus('Konfigurasi BOX tersimpan di database');
+      setStatus('Konfigurasi BOX berhasil disimpan');
+      appBridge.toast('Perubahan konfigurasi BOX berhasil disimpan.');
       return true;
     } catch (error) {
       console.error('BOX configuration sync failed:', error);
       setStatus('Gagal menyimpan konfigurasi BOX — ' + (error.message || 'periksa koneksi'));
-      appBridge.toast('Konfigurasi BOX gagal disimpan. Data database tidak dianggap berhasil diperbarui.');
+      appBridge.toast('Gagal menyimpan. Data database tidak dianggap berhasil diperbarui.');
       return false;
     } finally {
       boxConfigSyncing = false;
