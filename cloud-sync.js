@@ -113,7 +113,8 @@
       status: m.status === 'Ready' ? 'Standby' : (['Running','Standby','On Maintenance'].includes(m.status) ? m.status : 'Standby'),
       parts: Array.isArray(m.parts) ? m.parts : [],
       shifts: m.shifts || {1:[],2:[],3:[]},
-      shiftProduction: m.shiftProduction || {1:[],2:[],3:[]}
+      shiftProduction: m.shiftProduction || {1:[],2:[],3:[]},
+      productCompatibility: (() => { const p = m.productCompatibility && typeof m.productCompatibility === 'object' ? m.productCompatibility : {}; return { ...p, weights: Array.isArray(p.weights) ? p.weights : [], packaging: Array.isArray(p.packaging) ? p.packaging : [], pcs: Array.isArray(p.pcs) ? p.pcs : [], allowedVariants: Array.isArray(p.allowedVariants) ? p.allowedVariants : [], speed: p.speed ?? null }; })()
     }));
     normalized.forEach(m => {
       if (typeof appBridge.ensureShiftEntryTemplate === 'function') appBridge.ensureShiftEntryTemplate(m);
