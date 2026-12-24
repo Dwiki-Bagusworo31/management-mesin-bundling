@@ -8,12 +8,17 @@ Aplikasi pendataan dan monitoring bersama untuk 15 mesin bundling.
 - Critical parts per mesin.
 - Status mesin dan riwayat perbaikan/improvement beserta foto.
 - Formasi manpower Shift 1, 2, dan 3.
-- Catatan output dan produk per shift.
-- Riwayat produksi dan laporan berdasarkan periode.
+- Catatan output, target teoritis BOX, produk, dan snapshot manpower per shift.
+- Riwayat produksi terstruktur per mesin/tanggal/shift dengan filter mesin, periode, shift, produk, dan operator.
+- Ekspor CSV dan cetak/PDF dari hasil filter.
+- Edit catatan historis dengan timestamp serta audit perubahan nilai lama dan baru.
 - Backup dan pemulihan data JSON.
 
 ## Penyimpanan dan autentikasi
-- Data pusat disimpan pada Supabase project `xxtmhiycwjnhmtoawosq`, tabel `public.machine_records`.
+- Master mesin tetap disimpan pada `public.machine_records`.
+- Riwayat produksi terstruktur disimpan pada `public.production_records` dan disinkronkan otomatis dari catatan shift melalui trigger database.
+- Perubahan catatan historis direkam pada `public.production_record_audit`.
+- Konfigurasi output BOX tetap disimpan pada `public.box_configurations`.
 - Login menggunakan Supabase Auth email/password. Pendaftaran publik tidak dibuka.
 - Browser menyimpan cache lokal, tetapi data pusat Supabase menjadi sumber data saat sesi berhasil dimuat.
 - Integrasi cloud memuat 15 mesin. Perubahan hanya dikirim untuk mesin yang berubah.
@@ -23,17 +28,18 @@ Aplikasi pendataan dan monitoring bersama untuk 15 mesin bundling.
 
 ## Branch dan deployment
 - `main` adalah versi produksi saat ini dan tidak boleh diganti sebelum pengujian staging lulus.
-- `feature/supabase-cloud-sync` adalah branch integrasi untuk pengujian.
-- Branch staging memuat `cloud-sync.js`, Supabase JS client, dan `wrangler.jsonc`.
+- Implementasi riwayat produksi saat ini berada pada branch `preview/wallpaper-orson` dan `wrangler.jsonc` memakai nama Worker preview.
+- Branch preview memuat `cloud-sync.js`, Supabase JS client, dan workflow validasi JavaScript.
 - File `index.html` memuat library Supabase dan `cloud-sync.js` pada halaman aplikasi utama.
 - Cloudflare Worker menggunakan static assets dari root repository. Build command tidak diperlukan; deploy command pada konfigurasi Worker menggunakan Wrangler.
 - Jangan merge ke `main` sebelum Preview Cloudflare benar-benar mengambil branch staging dan tes lintas perangkat berhasil.
 
 ## Checklist sebelum produksi
-1. Verifikasi deployment Preview berasal dari `feature/supabase-cloud-sync`.
+1. Verifikasi deployment Preview berasal dari `preview/wallpaper-orson`.
 2. Uji login akun operasional.
-3. Pastikan 15 mesin dan data historis tampil.
-4. Uji edit satu mesin, reload, logout/login, dan perangkat kedua.
-5. Uji konflik saat dua perangkat mengedit mesin yang sama; pastikan konflik ditolak dan tidak menimpa data.
-6. Uji penyimpanan foto serta kapasitas data.
-7. Setelah semua tes lulus, buat pull request ke `main`, review perubahan, lalu merge dan verifikasi deployment produksi.
+3. Pastikan 15 mesin, 7 catatan historis awal, dan 47 konfigurasi BOX tampil.
+4. Uji filter riwayat, edit catatan, audit log, ekspor CSV, dan cetak/PDF.
+5. Uji edit satu mesin, reload, logout/login, dan perangkat kedua.
+6. Uji konflik saat dua perangkat mengedit mesin yang sama; pastikan konflik ditolak dan tidak menimpa data.
+7. Uji penyimpanan foto serta kapasitas data.
+8. Setelah semua tes lulus, buat pull request ke `main`, review perubahan, lalu merge dan verifikasi deployment produksi.
