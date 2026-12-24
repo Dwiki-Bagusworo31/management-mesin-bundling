@@ -77,7 +77,7 @@
     const pageSize = 1000;
     for (let from = 0; from < 10000; from += pageSize) {
       const { data, error } = await client.from('production_records')
-        .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,production_date,shift,start_time,end_time,product_name,product_weight,packaging,pcs,target_boxes,output_boxes,manpower_snapshot,manpower_snapshot_available,source_entry_key,recorded_at,created_at,updated_at')
+        .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,production_date,shift,start_time,end_time,product_name,product_weight,packaging,pcs,target_boxes,output_boxes,manpower_snapshot,manpower_snapshot_available,source_entry_key,source_payload,recorded_at,created_at,updated_at')
         .order('production_date', { ascending: false })
         .order('machine_code_snapshot', { ascending: true })
         .order('shift', { ascending: true })
@@ -95,8 +95,9 @@
 
   async function refreshProductionHistory() {
     if (!activeSession || hydrating) return;
+    const previous = productionHistorySnapshot;
     const rows = await fetchProductionHistory();
-    if (typeof appBridge.getView === 'function' && appBridge.getView().view === 'production-history') appBridge.render();
+    if (JSON.stringify(rows) !== previous && typeof appBridge.getView === 'function' && appBridge.getView().view === 'production-history') appBridge.render();
     return rows;
   }
 
@@ -109,7 +110,7 @@
     const { data, error } = await client.from('production_records')
       .update(payload)
       .eq('id', id)
-      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,production_date,shift,start_time,end_time,product_name,product_weight,packaging,pcs,target_boxes,output_boxes,manpower_snapshot,manpower_snapshot_available,source_entry_key,recorded_at,created_at,updated_at')
+      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,production_date,shift,start_time,end_time,product_name,product_weight,packaging,pcs,target_boxes,output_boxes,manpower_snapshot,manpower_snapshot_available,source_entry_key,source_payload,recorded_at,created_at,updated_at')
       .single();
     if (error) throw error;
     return data;
