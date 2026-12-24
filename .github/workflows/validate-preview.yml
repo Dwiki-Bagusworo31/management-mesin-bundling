@@ -20,7 +20,7 @@ jobs:
           import re
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          blocks = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
+          blocks = re.findall(r"<script[^>]*>(.*?)</script>", html, re.S | re.I)
           inline = [block for block in blocks if block.strip()]
           if not inline:
               raise SystemExit("No inline application script found")
