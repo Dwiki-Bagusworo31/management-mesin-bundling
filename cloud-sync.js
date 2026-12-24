@@ -116,9 +116,20 @@
     return data;
   }
 
+  async function fetchProductionRecordAudit(id) {
+    if (!activeSession) throw new Error('Sesi login tidak aktif.');
+    const { data, error } = await client.from('production_record_audit')
+      .select('id,production_record_id,changed_at,changed_by,old_values,new_values')
+      .eq('production_record_id', id)
+      .order('changed_at', { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  }
+
   appBridge.refreshProductionHistory = refreshProductionHistory;
   appBridge.updateProductionRecord = updateProductionRecord;
-  window.__managementBundlingCloud = { refreshProductionHistory, updateProductionRecord };
+  window.__managementBundlingCloud = { refreshProductionHistory, updateProductionRecord, fetchProductionRecordAudit };
   let syncing = false;
   let syncTimer = null;
   let hydrating = false;
