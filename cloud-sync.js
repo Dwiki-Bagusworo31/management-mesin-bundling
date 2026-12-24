@@ -286,6 +286,7 @@
     syncing = true;
     setStatus('Menyimpan perubahan ke database…');
     try {
+      const changedMachines = [];
       for (let i = 0; i < currentMachines.length; i++) {
         const m = currentMachines[i];
         if (onlyMachineId !== null && Number(m.id) !== Number(onlyMachineId)) continue;
@@ -309,15 +310,17 @@
             throw new Error('Konflik edit pada ' + machineCode + '. Muat ulang data terbaru sebelum menyimpan lagi.');
           }
           lastCloudSnapshot.set(machineId, { serialized, updatedAt: data[0].updated_at });
+          changedMachines.push(m);
         } else {
           const { data, error } = await client.from(TABLE)
             .insert({ machine_id: machineId, machine_code: machineCode, data: m, updated_at: updatedAt })
             .select('machine_id,updated_at');
           if (error) throw error;
           lastCloudSnapshot.set(machineId, { serialized, updatedAt: data[0].updated_at });
+          changedMachines.push(m);
         }
       }
-      await syncNormalizedManpowerTeams(currentMachines, onlyMachineId);
+      if (changedMachines.length) await syncNormalizedManpowerTeams(changedMachines, null);
       setStatus('Tersimpan di database');
       return true;
     } catch (error) {
