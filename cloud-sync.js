@@ -118,8 +118,21 @@
 
   async function deleteProductionRecord(id) {
     if (!activeSession) throw new Error('Sesi login tidak aktif.');
-    const { error } = await client.from('production_records').delete().eq('id', id);
-    if (error) throw error;
+    if (!id) throw new Error('ID catatan produksi tidak valid.');
+    // Audit rows reference production_records without ON DELETE CASCADE.
+    // Remove the selected record's audit trail first, then delete the record.
+    const { error: auditError } = await client
+      .from('production_record_audit')
+      .delete()
+      .eq('production_record_id', id);
+    if (auditError) throw new Error('Gagal menghapus log riwayat: ' + auditError.message);
+    const { data, error } = await client
+      .from('production_records')
+      .delete()
+      .eq('id', id)
+      .select('id');
+    if (error) throw new Error('Gagal menghapus catatan produksi: ' + error.message);
+    if (!data || data.length === 0) throw new Error('Catatan tidak terhapus. Periksa hak akses akun atau pastikan catatan masih tersedia.');
     return true;
   }
 
