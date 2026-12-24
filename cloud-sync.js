@@ -103,7 +103,7 @@
 
   async function updateProductionRecord(id, patch) {
     if (!activeSession) throw new Error('Sesi login tidak aktif.');
-    const allowed = ['output_boxes', 'product_name', 'start_time', 'end_time'];
+    const allowed = ['output_boxes', 'product_name', 'start_time', 'end_time', 'manpower_snapshot', 'manpower_snapshot_available'];
     const payload = {};
     for (const key of allowed) if (Object.prototype.hasOwnProperty.call(patch, key)) payload[key] = patch[key];
     payload.updated_at = new Date().toISOString();
