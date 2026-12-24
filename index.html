@@ -309,7 +309,7 @@ window.__managementBundlingBridge = {
   exportMachineBackup: () => exportMachineBackup(),
   ensureShiftEntryTemplate: (machine) => ensureShiftEntryTemplate(machine),
   getBoxConfigurations: () => boxConfigurations,
-  setBoxConfigurations: (rows) => { boxConfigurations = Array.isArray(rows) ? rows : []; },
+  setBoxConfigurations: (rows) => { boxConfigurations = Array.isArray(rows) ? rows : []; const options = document.getElementById('matrixProductOptions'); if (options) options.innerHTML = [...new Set(boxConfigurations.filter(r => r && r.is_active && String(r.description || '').trim()).map(r => String(r.description).trim()))].sort((x,y) => x.localeCompare(y,'id',{sensitivity:'base'})).map(value => '<option value="' + esc(value) + '"></option>').join(''); if (typeof filterCompatibilityByProduct === 'function' && document.getElementById('matrixProductSearch')) filterCompatibilityByProduct(); },
   getProductionHistoryRecords: () => productionHistoryRecords,
   setProductionHistoryRecords: (rows) => { productionHistoryRecords = Array.isArray(rows) ? rows : []; },
   saveBoxConfigurations: null,
