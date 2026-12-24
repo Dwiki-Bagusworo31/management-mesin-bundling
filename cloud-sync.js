@@ -116,7 +116,14 @@
     return data;
   }
 
-  async function deleteProductionRecord(id) {\n    if (!activeSession) throw new Error('Sesi login tidak aktif.');\n    const { error } = await client.from('production_records').delete().eq('id', id);\n    if (error) throw error;\n    return true;\n  }\n\n  async function fetchProductionRecordAudit(id) {
+  async function deleteProductionRecord(id) {
+    if (!activeSession) throw new Error('Sesi login tidak aktif.');
+    const { error } = await client.from('production_records').delete().eq('id', id);
+    if (error) throw error;
+    return true;
+  }
+
+  async function fetchProductionRecordAudit(id) {
     if (!activeSession) throw new Error('Sesi login tidak aktif.');
     const { data, error } = await client.from('production_record_audit')
       .select('id,production_record_id,changed_at,changed_by,old_values,new_values')
