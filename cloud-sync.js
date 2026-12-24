@@ -118,6 +118,7 @@
 
   appBridge.refreshProductionHistory = refreshProductionHistory;
   appBridge.updateProductionRecord = updateProductionRecord;
+  window.__managementBundlingCloud = { refreshProductionHistory, updateProductionRecord };
   let syncing = false;
   let syncTimer = null;
   let hydrating = false;
