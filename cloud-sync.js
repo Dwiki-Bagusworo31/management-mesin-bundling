@@ -187,6 +187,75 @@
     return normalized;
   }
 
+  async function syncNormalizedManpowerTeams(currentMachines) {
+    for (let i = 0; i < currentMachines.length; i++) {
+      const machine = currentMachines[i];
+      const machineId = Number(machine.id) || i + 1;
+      const teams = Array.isArray(machine.manpowerTeams) ? machine.manpowerTeams : [];
+      if (!teams.length) continue;
+      const teamRows = teams
+        .filter(team => team && String(team.leaderName || '').trim())
+        .map(team => ({
+          id: team.id || undefined,
+          machine_id: machineId,
+          leader_name: String(team.leaderName).trim(),
+          leader_role: 'Leader'
+        }));
+      if (!teamRows.length) continue;
+      const { data: savedTeams, error: teamError } = await client
+        .from('machine_manpower_teams')
+        .upsert(teamRows, { onConflict: 'machine_id,leader_name' })
+        .select('id,leader_name');
+      if (teamError) throw teamError;
+      const teamIds = (savedTeams || []).map(team => team.id);
+      if (!teamIds.length) continue;
+      const { error: memberDeleteError } = await client
+        .from('machine_manpower_team_members')
+        .delete()
+        .in('team_id', teamIds);
+      if (memberDeleteError) throw memberDeleteError;
+      const members = [];
+      for (const team of teams) {
+        const saved = (savedTeams || []).find(row => row.leader_name.toUpperCase() === String(team.leaderName || '').trim().toUpperCase());
+        if (!saved) continue;
+        (Array.isArray(team.members) ? team.members : []).forEach((person, index) => {
+          if (!String(person.name || '').trim()) return;
+          members.push({
+            id: person.id || undefined,
+            team_id: saved.id,
+            person_name: String(person.name).trim(),
+            role: String(person.role || 'Operator').trim() || 'Operator',
+            position_order: Number(person.positionOrder) || index + 1
+          });
+        });
+      }
+      if (members.length) {
+        const { error: memberInsertError } = await client
+          .from('machine_manpower_team_members')
+          .insert(members);
+        if (memberInsertError) throw memberInsertError;
+      }
+      const { error: assignmentDeleteError } = await client
+        .from('machine_manpower_team_assignments')
+        .delete()
+        .eq('machine_id', machineId);
+      if (assignmentDeleteError) throw assignmentDeleteError;
+      const assignments = [];
+      for (const shift of [1, 2, 3]) {
+        const leaderName = String(machine.shiftLeaders?.[shift] || '').trim();
+        if (!leaderName) continue;
+        const team = (savedTeams || []).find(row => row.leader_name.toUpperCase() === leaderName.toUpperCase());
+        if (team) assignments.push({ machine_id: machineId, team_id: team.id, shift });
+      }
+      if (assignments.length) {
+        const { error: assignmentInsertError } = await client
+          .from('machine_manpower_team_assignments')
+          .insert(assignments);
+        if (assignmentInsertError) throw assignmentInsertError;
+      }
+    }
+  }
+
   async function writeCloud() {
     const currentMachines = appBridge.getMachines();
     if (!activeSession || !Array.isArray(currentMachines) || currentMachines.length !== 15) return;
@@ -224,6 +293,7 @@
           lastCloudSnapshot.set(machineId, { serialized, updatedAt: data[0].updated_at });
         }
       }
+      await syncNormalizedManpowerTeams(currentMachines);
       setStatus('Tersimpan di database');
     } catch (error) {
       console.error('Cloud sync failed:', error);
