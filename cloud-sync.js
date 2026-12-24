@@ -402,8 +402,15 @@
         boxConfigSnapshot = serialized;
         appBridge.setBoxConfigurations(rows);
         const activeView = typeof appBridge.getView === 'function' ? appBridge.getView() : {};
-        if (typeof appBridge.render === 'function' && (activeView.view === 'box-config' || (activeView.view === 'detail' && activeView.activeTab === 'product'))) appBridge.render();
-        setStatus('Konfigurasi BOX terbaru dimuat dari database');
+        const boxDraftFields = ['boxWeight', 'boxPcs', 'boxBundles', 'boxDescription'];
+        const boxDraftInProgress = activeView.view === 'box-config' && boxDraftFields.some(id => {
+          const field = document.getElementById(id);
+          return !!field && (field.value.trim() !== '' || field === document.activeElement);
+        });
+        // Jangan render ulang halaman saat pengguna sedang mengisi draft BOX.
+        // Penyegaran hanya memperbarui data di memori; draft form tetap utuh.
+        if (!boxDraftInProgress && typeof appBridge.render === 'function' && (activeView.view === 'box-config' || (activeView.view === 'detail' && activeView.activeTab === 'product'))) appBridge.render();
+        setStatus(boxDraftInProgress ? 'Draft konfigurasi BOX tetap aman; data database diperbarui di latar belakang' : 'Konfigurasi BOX terbaru dimuat dari database');
       }
     } catch (error) {
       console.error('BOX configuration refresh failed:', error);
