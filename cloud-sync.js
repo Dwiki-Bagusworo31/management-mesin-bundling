@@ -21,7 +21,8 @@
     #cloudGate input{width:100%;padding:12px;border:1px solid #d8e0e8;border-radius:8px;font:inherit}
     #cloudGate button{width:100%;margin-top:18px;padding:12px;border:0;border-radius:8px;background:#147d78;color:#fff;font-weight:800;cursor:pointer}
     #cloudGate button:disabled{opacity:.6;cursor:wait}#cloudGate .gate-error{color:#b42318;min-height:18px;font-size:12px}
-    #cloudSyncStatus{position:fixed;right:18px;bottom:16px;z-index:9998;background:#10263b;color:white;padding:9px 13px;border-radius:8px;font-size:11px;box-shadow:0 4px 18px #10263b30}
+    #cloudSyncStatus{position:fixed;right:18px;bottom:16px;z-index:9998;background:#10263b;color:white;padding:9px 13px;border-radius:8px;font-size:11px;box-shadow:0 4px 18px #10263b30;display:flex;align-items:center;gap:12px;max-width:min(96vw,720px)}
+    #cloudSyncMessage{min-width:0;overflow-wrap:anywhere}.cloud-manual-actions{display:flex;gap:6px;flex-shrink:0}.cloud-manual-actions button{border:1px solid #91a6b8;background:#fff;color:#10263b;border-radius:6px;padding:6px 9px;font-size:10px;font-weight:800;cursor:pointer}.cloud-manual-actions button:disabled{opacity:.55;cursor:wait}.cloud-manual-actions #cloudManualSave{background:#147d78;border-color:#147d78;color:#fff}
     .topbar .user{display:flex;align-items:center;gap:10px;flex-shrink:0;white-space:nowrap}.topbar .user #cloudSignOut{display:inline-flex!important;align-items:center;justify-content:center;position:static!important;inset:auto!important;transform:none!important;z-index:auto;border:1px solid #607487;background:transparent;color:inherit;padding:7px 11px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;margin-left:4px}.topbar .user #cloudSignOut:hover{background:rgba(255,255,255,.08)}@media(max-width:620px){.topbar{padding:0 12px}.topbar .user{gap:6px}.topbar .user #cloudSignOut{padding:6px 8px}}
   `;
   document.head.appendChild(style);
@@ -45,7 +46,7 @@
 
   const status = document.createElement('div');
   status.id = 'cloudSyncStatus';
-  status.textContent = 'Menunggu autentikasi';
+  status.innerHTML = '<span id="cloudSyncMessage">Menunggu autentikasi</span><span class="cloud-manual-actions"><button type="button" id="cloudManualRefresh" title="Muat data terbaru dari database">Muat Ulang</button><button type="button" id="cloudManualSave" title="Simpan perubahan mesin ke database">SIMPAN</button></span>';
   status.hidden = true;
   document.body.appendChild(status);
 
@@ -160,7 +161,8 @@
   let boxConfigSyncing = false;
 
   function setStatus(message) {
-    status.textContent = message;
+    const label = document.getElementById('cloudSyncMessage');
+    if (label) label.textContent = message;
     status.hidden = !activeSession;
   }
 
@@ -278,8 +280,8 @@
 
   async function writeCloud() {
     const currentMachines = appBridge.getMachines();
-    if (!activeSession || !Array.isArray(currentMachines) || currentMachines.length !== 15) return;
-    if (syncing) { queuedSync = true; return; }
+    if (!activeSession || !Array.isArray(currentMachines) || currentMachines.length !== 15) return false;
+    if (syncing) { appBridge.toast('Penyimpanan sedang berjalan. Tunggu sampai selesai sebelum menyimpan lagi.'); return false; }
     syncing = true;
     setStatus('Menyimpan perubahan ke database…');
     try {
@@ -315,17 +317,15 @@
       }
       await syncNormalizedManpowerTeams(currentMachines);
       setStatus('Tersimpan di database');
+      return true;
     } catch (error) {
       console.error('Cloud sync failed:', error);
       setStatus('Sinkronisasi gagal — ' + (error.message || 'periksa koneksi'));
-      appBridge.toast('Sinkronisasi gagal. Data lokal dipertahankan. Jangan lanjut mengedit sebelum konflik/koneksi diperiksa.');
+      appBridge.toast('Penyimpanan gagal. Draft lokal tetap dipertahankan. Periksa konflik/koneksi, lalu coba SIMPAN kembali.');
+      return false;
     } finally {
       syncing = false;
-      if (queuedSync) {
-        queuedSync = false;
-        clearTimeout(syncTimer);
-        syncTimer = setTimeout(() => writeCloud(), 150);
-      }
+      queuedSync = false;
     }
   }
 
@@ -377,15 +377,11 @@
 
   let boxConfigRefreshTimer = null;
   function startRemoteRefresh() {
+    // Tidak ada polling otomatis. Data diperbarui saat login atau saat pengguna menekan MUAT ULANG.
     clearInterval(remoteRefreshTimer);
     clearInterval(boxConfigRefreshTimer);
-    // Riwayat/mesin tetap diperiksa berkala; master BOX tidak perlu dibaca setiap 8 detik.
-    remoteRefreshTimer = setInterval(() => { refreshRemoteChanges(); refreshProductionHistory(); }, 8000);
-    boxConfigRefreshTimer = setInterval(() => { refreshBoxConfigurations(); }, 60000);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { refreshRemoteChanges(); refreshBoxConfigurations(); refreshProductionHistory(); }
-    });
-    window.addEventListener('focus', () => { refreshBoxConfigurations(); refreshProductionHistory(); });
+    remoteRefreshTimer = null;
+    boxConfigRefreshTimer = null;
   }
 
   async function fetchBoxConfigurations() {
@@ -581,21 +577,11 @@
 
     appBridge.setMachines(cloudMachines);
     localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(cloudMachines));
-    if (!hasOperationalData(cloudMachines)) {
-      await writeCloud();
-    }
+    // Database kosong tidak boleh diinisialisasi dengan penulisan otomatis.
+    // Pengguna harus mengubah data lalu menekan SIMPAN secara eksplisit.
   }
 
-  const originalSave = window.save;
-  window.save = function() {
-    const saved = typeof originalSave === 'function' ? originalSave() : false;
-    if (saved && activeSession && !hydrating) {
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(() => writeCloud(), 650);
-      setStatus('Perubahan menunggu sinkronisasi…');
-    }
-    return saved;
-  };
+  // window.save hanya menyimpan draft lokal. Sinkronisasi cloud hanya lewat tombol SIMPAN.
 
   async function enterApp(session) {
     activeSession = session;
@@ -623,6 +609,25 @@
       hydrating = false;
     }
   }
+
+  document.getElementById('cloudManualSave').addEventListener('click', async () => {
+    if (!activeSession || hydrating) return;
+    const button = document.getElementById('cloudManualSave');
+    button.disabled = true; button.textContent = 'MENYIMPAN…';
+    try { await writeCloud(); }
+    finally { button.disabled = false; button.textContent = 'SIMPAN'; }
+  });
+  document.getElementById('cloudManualRefresh').addEventListener('click', async () => {
+    if (!activeSession || hydrating) return;
+    const button = document.getElementById('cloudManualRefresh');
+    button.disabled = true; button.textContent = 'MEMUAT…';
+    try {
+      await refreshRemoteChanges();
+      await refreshBoxConfigurations();
+      await refreshProductionHistory();
+      setStatus('Pemeriksaan database selesai.');
+    } finally { button.disabled = false; button.textContent = 'Muat Ulang'; }
+  });
 
   document.getElementById('cloudLoginForm').addEventListener('submit', async event => {
     event.preventDefault();
@@ -655,7 +660,7 @@
     if (!window.confirm('Keluar dari aplikasi? Pastikan status sinkronisasi sudah menunjukkan Tersimpan di database.')) return;
     clearTimeout(syncTimer);
     clearInterval(remoteRefreshTimer);
-    if (activeSession) await writeCloud();
+    clearInterval(boxConfigRefreshTimer);
     await client.auth.signOut();
     activeSession = null;
     signOut.hidden = true;
