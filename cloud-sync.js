@@ -69,7 +69,54 @@
     : null;
 
   let activeSession = null;
+  let productionHistorySnapshot = '[]';
   appBridge.saveBoxConfigurations = saveBoxConfigurations;
+
+  async function fetchProductionHistory() {
+    const rows = [];
+    const pageSize = 1000;
+    for (let from = 0; from < 10000; from += pageSize) {
+      const { data, error } = await client.from('production_records')
+        .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,production_date,shift,start_time,end_time,product_name,product_weight,packaging,pcs,target_boxes,output_boxes,manpower_snapshot,manpower_snapshot_available,source_entry_key,recorded_at,created_at,updated_at')
+        .order('production_date', { ascending: false })
+        .order('machine_code_snapshot', { ascending: true })
+        .order('shift', { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (error) throw error;
+      const batch = Array.isArray(data) ? data : [];
+      rows.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+    if (rows.length >= 10000) throw new Error('Riwayat melebihi batas muat 10.000 catatan. Gunakan filter periode.');
+    appBridge.setProductionHistoryRecords(rows);
+    productionHistorySnapshot = JSON.stringify(rows);
+    return rows;
+  }
+
+  async function refreshProductionHistory() {
+    if (!activeSession || hydrating) return;
+    const rows = await fetchProductionHistory();
+    if (typeof appBridge.getView === 'function' && appBridge.getView().view === 'production-history') appBridge.render();
+    return rows;
+  }
+
+  async function updateProductionRecord(id, patch) {
+    if (!activeSession) throw new Error('Sesi login tidak aktif.');
+    const allowed = ['output_boxes', 'product_name', 'start_time', 'end_time'];
+    const payload = {};
+    for (const key of allowed) if (Object.prototype.hasOwnProperty.call(patch, key)) payload[key] = patch[key];
+    payload.updated_at = new Date().toISOString();
+    const { data, error } = await client.from('production_records')
+      .update(payload)
+      .eq('id', id)
+      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,production_date,shift,start_time,end_time,product_name,product_weight,packaging,pcs,target_boxes,output_boxes,manpower_snapshot,manpower_snapshot_available,source_entry_key,recorded_at,created_at,updated_at')
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  appBridge.refreshProductionHistory = refreshProductionHistory;
+  appBridge.updateProductionRecord = updateProductionRecord;
   let syncing = false;
   let syncTimer = null;
   let hydrating = false;
@@ -230,12 +277,12 @@
     clearInterval(remoteRefreshTimer);
     clearInterval(boxConfigRefreshTimer);
     // Riwayat/mesin tetap diperiksa berkala; master BOX tidak perlu dibaca setiap 8 detik.
-    remoteRefreshTimer = setInterval(() => { refreshRemoteChanges(); }, 8000);
+    remoteRefreshTimer = setInterval(() => { refreshRemoteChanges(); refreshProductionHistory(); }, 8000);
     boxConfigRefreshTimer = setInterval(() => { refreshBoxConfigurations(); }, 60000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { refreshRemoteChanges(); refreshBoxConfigurations(); }
+      if (document.visibilityState === 'visible') { refreshRemoteChanges(); refreshBoxConfigurations(); refreshProductionHistory(); }
     });
-    window.addEventListener('focus', () => { refreshBoxConfigurations(); });
+    window.addEventListener('focus', () => { refreshBoxConfigurations(); refreshProductionHistory(); });
   }
 
   async function fetchBoxConfigurations() {
@@ -449,6 +496,7 @@
     try {
       await loadCloud();
       await fetchBoxConfigurations();
+      await fetchProductionHistory();
       appBridge.render();
       startRemoteRefresh();
       document.documentElement.classList.remove('auth-locked');
