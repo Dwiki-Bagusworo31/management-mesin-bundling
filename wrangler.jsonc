@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/wrangler",
-  "name": "management-mesin-bundling-preview",
+  "name": "management-mesin-bundling",
   "compatibility_date": "2026-12-16",
   "assets": {
     "directory": "./"
