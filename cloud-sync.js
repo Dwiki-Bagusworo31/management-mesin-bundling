@@ -209,9 +209,10 @@
     return normalized;
   }
 
-  async function syncNormalizedManpowerTeams(currentMachines) {
+  async function syncNormalizedManpowerTeams(currentMachines, onlyMachineId = null) {
     for (let i = 0; i < currentMachines.length; i++) {
       const machine = currentMachines[i];
+      if (onlyMachineId !== null && Number(machine.id) !== Number(onlyMachineId)) continue;
       const machineId = Number(machine.id) || i + 1;
       const teams = Array.isArray(machine.manpowerTeams) ? machine.manpowerTeams : [];
       if (!teams.length) continue;
@@ -278,7 +279,7 @@
     }
   }
 
-  async function writeCloud() {
+  async function writeCloud(onlyMachineId = null) {
     const currentMachines = appBridge.getMachines();
     if (!activeSession || !Array.isArray(currentMachines) || currentMachines.length !== 15) return false;
     if (syncing) { appBridge.toast('Penyimpanan sedang berjalan. Tunggu sampai selesai sebelum menyimpan lagi.'); return false; }
@@ -287,6 +288,7 @@
     try {
       for (let i = 0; i < currentMachines.length; i++) {
         const m = currentMachines[i];
+        if (onlyMachineId !== null && Number(m.id) !== Number(onlyMachineId)) continue;
         const machineId = Number(m.id) || i + 1;
         const machineCode = m.code || 'MB-' + String(i + 1).padStart(3, '0');
         const previous = lastCloudSnapshot.get(machineId);
@@ -315,7 +317,7 @@
           lastCloudSnapshot.set(machineId, { serialized, updatedAt: data[0].updated_at });
         }
       }
-      await syncNormalizedManpowerTeams(currentMachines);
+      await syncNormalizedManpowerTeams(currentMachines, onlyMachineId);
       setStatus('Tersimpan di database');
       return true;
     } catch (error) {
@@ -328,6 +330,9 @@
       queuedSync = false;
     }
   }
+
+  appBridge.saveMachineChanges = (machineId) => writeCloud(machineId);
+  appBridge.saveAllMachineChanges = () => writeCloud();
 
   async function refreshRemoteChanges() {
     if (!activeSession || syncing || queuedSync || hydrating) return;
@@ -566,7 +571,7 @@
       if (importLocal) {
         appBridge.setMachines(localMachines);
         localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(localMachines));
-        await writeCloud();
+        setStatus('Draft lokal siap. Tekan SIMPAN untuk mengirimnya ke database.');
         return;
       } else {
         // Preserve the old browser-only data before the cloud snapshot replaces the active cache.
