@@ -1,0 +1,55 @@
+name: Validate Management Mesin Bundling
+on:
+  push:
+    branches:
+      - preview/wallpaper-orson
+  workflow_dispatch:
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check cloud sync JavaScript
+        run: node --check cloud-sync.js
+      - name: Extract and check inline application JavaScript
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          blocks = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
+          inline = [block for block in blocks if block.strip()]
+          if not inline:
+              raise SystemExit("No inline application script found")
+          for i, source in enumerate(inline, 1):
+              path = Path(f"/tmp/index-inline-{i}.js")
+              path.write_text(source, encoding="utf-8")
+              print(f"Checking {path}")
+              import subprocess
+              subprocess.run(["node", "--check", str(path)], check=True)
+          PY
+      - name: Check production history wiring
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          cloud = Path("cloud-sync.js").read_text(encoding="utf-8")
+          required = [
+              "setProductionHistoryRecords",
+              "historyProduct",
+              "historyManpower",
+              "editProductionHistoryRecord",
+              "viewProductionHistoryAudit",
+              "productionRecordTarget"
+          ]
+          missing = [item for item in required if item not in html]
+          for item in ["fetchProductionHistory", "updateProductionRecord", "fetchProductionRecordAudit"]:
+              if item not in cloud:
+                  missing.append(item)
+          if missing:
+              raise SystemExit("Missing production-history wiring: " + ", ".join(missing))
+          print("Production history UI and cloud wiring checks passed.")
+          PY
