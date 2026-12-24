@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - preview/wallpaper-orson
+      - main
   workflow_dispatch:
 jobs:
   javascript:
