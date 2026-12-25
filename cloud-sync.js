@@ -71,6 +71,8 @@
 
   let activeSession = null;
   let productionHistorySnapshot = '[]';
+  appBridge.loadAchievementThreshold = async () => { const {data,error}=await client.from('app_settings').select('setting_value').eq('setting_key','achievement_threshold').maybeSingle(); if(error) throw error; const value=Number(data?.setting_value?.percent ?? 60); appBridge.setAchievementThreshold(value); return value; };
+  appBridge.saveAchievementThreshold = async (value) => { if(!activeSession) throw new Error('Sesi login tidak aktif.'); const {error}=await client.from('app_settings').upsert({setting_key:'achievement_threshold',setting_value:{percent:value},updated_at:new Date().toISOString()},{onConflict:'setting_key'}); if(error) throw error; appBridge.setAchievementThreshold(value); return true; };
   appBridge.saveBoxConfigurations = saveBoxConfigurations;
 
   async function fetchProductionHistory() {
@@ -601,6 +603,7 @@
       await loadCloud();
       await fetchBoxConfigurations();
       await fetchProductionHistory();
+      await appBridge.loadAchievementThreshold();
       appBridge.render();
       startRemoteRefresh();
       document.documentElement.classList.remove('auth-locked');
