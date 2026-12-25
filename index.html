@@ -286,6 +286,14 @@ body{
 .achievement-column-detail b{color:#fff;font-weight:850;text-shadow:0 1px 3px rgba(0,0,0,.9)}
 .achievement-legend{color:#e0eaf3;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.85)}
 .achievement-chart-panel .muted{color:#d0dce7!important;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.85)}
+
+/* Fix achievement fill geometry: one continuous solid face, no detached side shard */
+.achievement-column-track{overflow:hidden!important;transform:none!important;border-radius:6px 6px 3px 3px!important}
+.achievement-column-fill{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;overflow:visible!important;border-radius:4px 4px 1px 1px!important;transform:none!important}
+.achievement-column-fill:after{display:none!important;content:none!important}
+.achievement-column-fill:before{left:0!important;right:0!important;top:-5px!important;height:5px!important;clip-path:polygon(0 100%,5px 0,calc(100% - 5px) 0,100% 100%)!important;border-radius:3px 3px 0 0!important}
+.achievement-column-fill.low{background:linear-gradient(90deg,#c43d45 0%,#ed555d 52%,#ff858b 100%)!important;box-shadow:inset 2px 0 5px rgba(255,255,255,.22),inset -3px 0 5px rgba(95,12,18,.24),0 2px 5px rgba(0,0,0,.2)!important}
+.achievement-column-fill.low:before{background:linear-gradient(90deg,#f47b80,#ff9b9f)!important}
 </style>
 </head>
 <body>
