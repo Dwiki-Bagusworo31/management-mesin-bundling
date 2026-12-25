@@ -352,6 +352,55 @@ svg text{font-weight:500!important;text-shadow:none!important}
 .achievement-column-value{font-weight:650!important;text-shadow:none!important}
 .achievement-column-value.low{color:#b8323c!important}
 .achievement-column-value.good{color:#087a5a!important}
+
+/* Final readability pass: use neutral high-contrast plotting surface instead of blue-on-blue */
+.achievement-chart-panel{
+ background:#f3f7fb!important;
+ border:1px solid #c5d2de!important;
+ color:#182b3b!important;
+ box-shadow:0 5px 16px rgba(8,25,40,.16)!important;
+}
+.achievement-chart-panel h2{color:#172f43!important;font-size:16px!important;font-weight:650!important}
+.achievement-chart-panel .muted{color:#435b70!important;font-size:12px!important;line-height:1.5!important}
+.achievement-chart-panel .pill{background:#e4edf4!important;color:#29465d!important;border:1px solid #c4d3df!important}
+.achievement-legend{color:#314b60!important;font-size:11px!important}
+.achievement-column-chart{
+ background:#e7eef4!important;
+ border:1px solid #c6d3de!important;
+ border-bottom:1px solid #c6d3de!important;
+ border-radius:10px!important;
+ box-shadow:inset 0 1px 2px rgba(255,255,255,.9)!important;
+ padding:18px 12px 12px!important;
+ gap:12px!important;
+}
+.achievement-column{
+ background:rgba(255,255,255,.68)!important;
+ border:1px solid #d0dbe4!important;
+ border-radius:8px!important;
+ padding:10px 5px 8px!important;
+ gap:7px!important;
+ transform:none!important;
+ box-shadow:0 2px 5px rgba(30,55,75,.07)!important;
+}
+.achievement-column-track{
+ background:#cbd7e1!important;
+ border:1px solid #b8c7d3!important;
+ box-shadow:inset 0 1px 3px rgba(31,53,72,.12)!important;
+ transform:none!important;
+}
+.achievement-column-name{color:#183247!important;font-size:12px!important;font-weight:650!important;line-height:1.35!important}
+.achievement-column>small{color:#52697c!important;font-size:11px!important;font-weight:450!important}
+.achievement-column-detail{
+ color:#435b70!important;font-size:11px!important;font-weight:500!important;
+ gap:3px 8px!important;
+}
+.achievement-column-detail b{color:#183247!important;font-size:11px!important;font-weight:650!important}
+.achievement-column-value{font-size:13px!important;font-weight:700!important}
+.achievement-column-value.low{color:#b42332!important}
+.achievement-column-value.good{color:#08734f!important}
+.achievement-column-fill.low{background:linear-gradient(90deg,#c52f3b,#e34b56 72%,#f07880)!important}
+.achievement-column-fill.good{background:linear-gradient(90deg,#087d5c,#19a878 72%,#48c99b)!important}
+@media(max-width:520px){.achievement-column-chart{grid-template-columns:repeat(2,minmax(0,1fr))!important}.achievement-column{padding:8px 4px!important}}
 </style>
 </head>
 <body>
