@@ -294,6 +294,23 @@ body{
 .achievement-column-fill:before{left:0!important;right:0!important;top:-5px!important;height:5px!important;clip-path:polygon(0 100%,5px 0,calc(100% - 5px) 0,100% 100%)!important;border-radius:3px 3px 0 0!important}
 .achievement-column-fill.low{background:linear-gradient(90deg,#c43d45 0%,#ed555d 52%,#ff858b 100%)!important;box-shadow:inset 2px 0 5px rgba(255,255,255,.22),inset -3px 0 5px rgba(95,12,18,.24),0 2px 5px rgba(0,0,0,.2)!important}
 .achievement-column-fill.low:before{background:linear-gradient(90deg,#f47b80,#ff9b9f)!important}
+
+/* Professional chart typography: high contrast, crisp hierarchy, consistent across every graph */
+.chart-placeholder,.analysis-panel,.analysis-kpi,.achievement-chart-panel,
+[class*="chart"],[class*="graph"]{font-family:Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.01em}
+.chart-label,.chart-legend,.chart-axis-label,.chart-tick,.chart-value,
+.graph-label,.graph-legend,.graph-axis-label,.graph-value,
+svg text{fill:#f1f6fb!important;color:#f1f6fb!important;font-weight:700!important;text-shadow:0 1px 2px rgba(0,0,0,.9)!important}
+.chart-muted,.graph-muted{color:#d7e2ec!important;fill:#d7e2ec!important;font-weight:650!important}
+.achievement-chart-panel h2{font-size:15px!important;letter-spacing:.015em;color:#fff!important;font-weight:800!important;text-shadow:0 1px 2px rgba(0,0,0,.8)!important}
+.achievement-chart-panel .muted{font-size:11px!important;line-height:1.5!important;color:#dbe5ee!important;font-weight:600!important;text-shadow:0 1px 2px rgba(0,0,0,.85)!important}
+.achievement-legend{font-size:11px!important;color:#edf4fa!important;font-weight:700!important;text-shadow:0 1px 2px rgba(0,0,0,.9)!important}
+.achievement-column-value{font-size:12px!important;line-height:1.2!important;font-weight:850!important;text-shadow:0 1px 3px rgba(0,0,0,.95)!important}
+.achievement-column-name{font-size:11px!important;line-height:1.35!important;color:#fff!important;font-weight:800!important;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.95)!important}
+.achievement-column>small{font-size:10px!important;line-height:1.35!important;color:#dce7f0!important;font-weight:650!important;text-shadow:0 1px 2px rgba(0,0,0,.95)!important}
+.achievement-column-detail{font-size:10px!important;line-height:1.45!important;color:#dce7f0!important;font-weight:650!important;text-shadow:0 1px 2px rgba(0,0,0,.9)!important}
+.achievement-column-detail b{color:#fff!important;font-size:10px!important;font-weight:800!important;text-shadow:0 1px 2px rgba(0,0,0,.95)!important}
+.achievement-column-chart{row-gap:18px!important}
 </style>
 </head>
 <body>
