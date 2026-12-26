@@ -456,7 +456,39 @@ svg text{font-weight:500!important;text-shadow:none!important}
 .leader-performance-card-head{display:flex;flex-direction:column;gap:4px}.leader-performance-card-head b{font-size:14px}.leader-performance-card-head span{font-size:10px;color:var(--muted,#718096)}
 .leader-performance-meter{display:flex;align-items:center;gap:10px}.leader-performance-meter-track{height:9px;flex:1;overflow:hidden;border-radius:20px;background:#e6ebef}.leader-performance-meter-fill{height:100%;border-radius:20px;background:#b7791f}.leader-performance-meter-fill.good{background:#16836b}.leader-performance-meter strong{font-size:13px;min-width:54px;text-align:right}.leader-performance-meter strong.good{color:#16836b}.leader-performance-meter strong.low{color:#b7791f}
 .leader-performance-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.leader-performance-stats div{display:flex;flex-direction:column;gap:4px;padding:9px;border-radius:7px;background:var(--soft,#f3f6f8)}.leader-performance-stats small{font-size:9px;color:var(--muted,#718096)}.leader-performance-stats b{font-size:12px}
-</style></head>
+</style><style>
+/* Readability improvement: Production Achievement / Leader cards */
+.achievement-chart-panel{font-family:Arial,Helvetica,sans-serif}
+.achievement-threshold-control label{font-size:14px!important;font-weight:700!important;color:#263445!important}
+.achievement-threshold-control input{font-size:16px!important;font-weight:700!important;min-height:40px}
+.achievement-threshold-control .btn{font-size:13px!important;font-weight:700!important;min-height:40px}
+.achievement-detail-head h2{font-size:21px!important;line-height:1.3!important;font-weight:800!important;color:#172536!important}
+.achievement-detail-head .muted{font-size:13px!important;line-height:1.5!important;color:#526274!important}
+.achievement-detail-head .btn{font-size:13px!important;font-weight:700!important;min-height:38px}
+.achievement-legend{font-size:13px!important;font-weight:600!important;color:#344457!important;gap:16px!important}
+.achievement-legend span{line-height:1.5}
+.leader-performance-grid{gap:14px!important}
+.leader-performance-card{gap:14px!important;padding:18px!important;border-radius:12px!important}
+.leader-performance-card-head b{font-size:17px!important;line-height:1.35!important;font-weight:800!important;color:#172536!important}
+.leader-performance-card-head span{font-size:13px!important;line-height:1.4!important;color:#526274!important;font-weight:600!important}
+.leader-performance-meter{gap:12px!important}
+.leader-performance-meter-track{height:11px!important}
+.leader-performance-meter strong{font-size:16px!important;min-width:62px!important;font-weight:800!important}
+.leader-performance-stats{gap:10px!important}
+.leader-performance-stats div{gap:6px!important;padding:11px!important}
+.leader-performance-stats small{font-size:12px!important;line-height:1.35!important;color:#526274!important;font-weight:600!important}
+.leader-performance-stats b{font-size:15px!important;line-height:1.35!important;color:#172536!important;font-weight:800!important}
+.leader-performance-note{font-size:13px!important;line-height:1.55!important;color:#526274!important}
+@media(max-width:600px){
+ .leader-performance-card{padding:15px!important}
+ .leader-performance-card-head b{font-size:16px!important}
+ .leader-performance-card-head span{font-size:12px!important}
+ .leader-performance-stats small{font-size:12px!important}
+ .leader-performance-stats b{font-size:14px!important}
+ .leader-performance-meter strong{font-size:15px!important}
+}
+</style>
+</head>
 <body>
 <div class="shell">
 <aside class="side">
