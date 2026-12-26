@@ -155,8 +155,7 @@
       localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(localMachines));
     }
     if (localMachine && typeof lastCloudSnapshot !== 'undefined') {
-      const normalized = normalizeMachines([{...machineData, id: Number(history.machine_id), code: machineRow.machine_code}])[0];
-      lastCloudSnapshot.set(Number(history.machine_id), { serialized: JSON.stringify(normalized), updatedAt: savedMachine[0].updated_at });
+      lastCloudSnapshot.set(Number(history.machine_id), { serialized: JSON.stringify(localMachine), updatedAt: savedMachine[0].updated_at });
     }
     // Trigger syncs remaining source entries; now delete the selected history row and audit.
     const { error: auditError } = await client.from('production_record_audit')
