@@ -670,19 +670,26 @@ async function saveAchievementThreshold(){const input=document.getElementById('a
 function setProductionHistoryView(next){productionHistoryView=next==='achievement'?'achievement':'records';productionAchievementMachineId=null;render();renderProductionHistoryRows()}function openProductionMachineAchievement(machineId){productionAchievementMachineId=String(machineId);renderProductionHistoryRows()}function closeProductionMachineAchievement(){productionAchievementMachineId=null;renderProductionHistoryRows()}
 function getAchievementDowntimeForShift(machine,shift,selectedDates=[]){
  const logs=Array.isArray(machine?.maintenanceLogs)?machine.maintenanceLogs:[];
- return logs.filter(log=>{
-  if(!(Number(log.downtimeMinutes)>0))return false;
-  const raw=String(log.date||''),date=raw.slice(0,10),time=(raw.match(/T(\d{2}:\d{2})/)||[])[1]||'';
-  if(selectedDates.length&&!selectedDates.includes(date))return false;
-  if(!time)return false;
-  const hour=Number(time.slice(0,2)),minute=Number(time.slice(3,5)),clock=hour*60+minute;
-  const day=new Date(date+'T00:00:00').getDay(),saturday=day===6;
-  if(day===0)return false;
+ return logs.map(log=>{
+  const startRaw=String(log.date||''),startDate=startRaw.slice(0,10),startTime=(startRaw.match(/T(\\d{2}:\\d{2})/)||[])[1]||'';
+  if(!startDate||!startTime)return null;
+  let minutes=Number(log.downtimeMinutes);
+  if(!(minutes>0)){
+   const start=new Date(startRaw);
+   const end=log.completedAt?new Date(String(log.completedAt).replace(' ','T')):(log.completed===true?null:new Date());
+   if(!Number.isNaN(start.getTime())&&end&&!Number.isNaN(end.getTime())&&end>=start)minutes=Math.round((end-start)/60000);
+  }
+  if(!(minutes>0))return null;
+  if(selectedDates.length&&!selectedDates.includes(startDate))return null;
+  const hour=Number(startTime.slice(0,2)),minute=Number(startTime.slice(3,5)),clock=hour*60+minute;
+  const day=new Date(startDate+'T00:00:00').getDay(),saturday=day===6;
+  if(day===0)return null;
   const ranges=saturday?{1:[420,720],2:[720,1020],3:[1020,1320]}:{1:[420,900],2:[900,1380],3:[1380,1860]};
-  const range=ranges[Number(shift)];if(!range)return false;
+  const range=ranges[Number(shift)];if(!range)return null;
   const normalized=Number(shift)===3&&clock<420?clock+1440:clock;
-  return normalized>=range[0]&&normalized<range[1];
- }).map(log=>({date:String(log.date||'').slice(0,10),start:String(log.date||'').includes('T')?String(log.date).slice(11,16):'',end:String(log.completedAt||'').includes('T')?String(log.completedAt).slice(11,16):'',minutes:Number(log.downtimeMinutes)||0,description:String(log.description||'')})).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+  if(normalized<range[0]||normalized>=range[1])return null;
+  return {date:startDate,start:startTime,end:log.completedAt?String(log.completedAt).replace('T',' ').slice(11,16):(log.completed===true?'':'Berlangsung'),minutes,description:String(log.description||'Tanpa keterangan'),type:String(log.type||'Status Mesin'),ongoing:log.completed!==true};
+ }).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
 }
 function openAchievementDowntimeDetails(shift){
  const logs=achievementDowntimeByShift[Number(shift)]||[];
