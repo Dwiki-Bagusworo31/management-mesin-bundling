@@ -673,6 +673,12 @@ function getAchievementDowntimeForShift(machine,shift,selectedDates=[]){
  return logs.map(log=>{
   const startRaw=String(log.date||''),startDate=startRaw.slice(0,10),startTime=(startRaw.match(/T(\d{2}:\d{2})/)||[])[1]||'';
   if(!startDate||!startTime)return null;
+  const hour=Number(startTime.slice(0,2)),minute=Number(startTime.slice(3,5)),clock=hour*60+minute;
+  const overnightShift3=Number(shift)===3&&clock<420;
+  const operationalDate=new Date(startDate+'T00:00:00');
+  if(overnightShift3)operationalDate.setDate(operationalDate.getDate()-1);
+  const shiftDate=operationalDate.getFullYear()+'-'+String(operationalDate.getMonth()+1).padStart(2,'0')+'-'+String(operationalDate.getDate()).padStart(2,'0');
+  if(selectedDates.length&&!selectedDates.includes(shiftDate))return null;
   let minutes=Number(log.downtimeMinutes);
   if(!(minutes>0)){
    const start=new Date(startRaw);
@@ -680,15 +686,13 @@ function getAchievementDowntimeForShift(machine,shift,selectedDates=[]){
    if(!Number.isNaN(start.getTime())&&end&&!Number.isNaN(end.getTime())&&end>=start)minutes=Math.round((end-start)/60000);
   }
   if(!(minutes>0))return null;
-  if(selectedDates.length&&!selectedDates.includes(startDate))return null;
-  const hour=Number(startTime.slice(0,2)),minute=Number(startTime.slice(3,5)),clock=hour*60+minute;
-  const day=new Date(startDate+'T00:00:00').getDay(),saturday=day===6;
+  const day=operationalDate.getDay(),saturday=day===6;
   if(day===0)return null;
   const ranges=saturday?{1:[420,720],2:[720,1020],3:[1020,1320]}:{1:[420,900],2:[900,1380],3:[1380,1860]};
   const range=ranges[Number(shift)];if(!range)return null;
-  const normalized=Number(shift)===3&&clock<420?clock+1440:clock;
+  const normalized=overnightShift3?clock+1440:clock;
   if(normalized<range[0]||normalized>=range[1])return null;
-  return {date:startDate,start:startTime,end:log.completedAt?String(log.completedAt).replace('T',' ').slice(11,16):(log.completed===true?'':'Berlangsung'),minutes,description:String(log.description||'Tanpa keterangan'),type:String(log.type||'Status Mesin'),ongoing:log.completed!==true};
+  return {date:startDate,shiftDate,start:startTime,end:log.completedAt?String(log.completedAt).replace('T',' ').slice(11,16):(log.completed===true?'':'Berlangsung'),minutes,description:String(log.description||'Tanpa keterangan'),type:String(log.type||'Status Mesin'),ongoing:log.completed!==true};
  }).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
 }
 function openAchievementDowntimeDetails(shift){
