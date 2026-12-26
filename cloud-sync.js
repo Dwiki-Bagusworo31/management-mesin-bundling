@@ -122,20 +122,50 @@
   async function deleteProductionRecord(id) {
     if (!activeSession) throw new Error('Sesi login tidak aktif.');
     if (!id) throw new Error('ID catatan produksi tidak valid.');
-    // Audit rows reference production_records without ON DELETE CASCADE.
-    // Remove the selected record's audit trail first, then delete the record.
-    const { error: auditError } = await client
-      .from('production_record_audit')
-      .delete()
-      .eq('production_record_id', id);
-    if (auditError) throw new Error('Gagal menghapus log riwayat: ' + auditError.message);
-    const { data, error } = await client
-      .from('production_records')
-      .delete()
-      .eq('id', id)
-      .select('id');
-    if (error) throw new Error('Gagal menghapus catatan produksi: ' + error.message);
-    if (!data || data.length === 0) throw new Error('Catatan tidak terhapus. Periksa hak akses akun atau pastikan catatan masih tersedia.');
+    // Remove the source entry first. Otherwise the machine_records trigger can recreate
+    // a history row that was deleted only from production_records.
+    const { data: history, error: historyError } = await client.from('production_records')
+      .select('id,machine_id,shift,source_entry_key')
+      .eq('id', id).single();
+    if (historyError) throw new Error('Gagal membaca sumber catatan: ' + historyError.message);
+    const { data: machineRow, error: machineError } = await client.from(TABLE)
+      .select('machine_id,machine_code,data,updated_at')
+      .eq('machine_id', history.machine_id).single();
+    if (machineError) throw new Error('Gagal membaca data mesin: ' + machineError.message);
+    const machineData = parseMachineData(machineRow.data);
+    if (!machineData || !machineData.shiftProduction) throw new Error('Sumber catatan produksi tidak ditemukan pada data mesin.');
+    const shiftRows = machineData.shiftProduction[String(history.shift)];
+    if (!Array.isArray(shiftRows)) throw new Error('Data Shift sumber tidak valid.');
+    const sourceIndex = shiftRows.findIndex(row => String(row?.id || '') === String(history.source_entry_key || id));
+    if (sourceIndex < 0) throw new Error('Catatan sumber tidak ditemukan. Penghapusan dibatalkan agar data mesin tidak berubah.');
+    shiftRows.splice(sourceIndex, 1);
+    const updatedAt = new Date().toISOString();
+    const { data: savedMachine, error: saveMachineError } = await client.from(TABLE)
+      .update({ data: machineData, updated_at: updatedAt })
+      .eq('machine_id', history.machine_id)
+      .eq('updated_at', machineRow.updated_at)
+      .select('machine_id,machine_code,data,updated_at');
+    if (saveMachineError) throw new Error('Gagal menghapus sumber dari data mesin: ' + saveMachineError.message);
+    if (!savedMachine || savedMachine.length !== 1) throw new Error('Data mesin berubah di perangkat lain. Muat ulang sebelum menghapus.');
+    const localMachines = appBridge.getMachines();
+    const localMachine = Array.isArray(localMachines) ? localMachines.find(m => Number(m.id) === Number(history.machine_id)) : null;
+    if (localMachine?.shiftProduction?.[String(history.shift)]) {
+      localMachine.shiftProduction[String(history.shift)] = localMachine.shiftProduction[String(history.shift)].filter(row => String(row?.id || '') !== String(history.source_entry_key || id));
+      appBridge.setMachines(localMachines);
+      localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(localMachines));
+    }
+    if (localMachine && typeof lastCloudSnapshot !== 'undefined') {
+      const normalized = normalizeMachines([{...machineData, id: Number(history.machine_id), code: machineRow.machine_code}])[0];
+      lastCloudSnapshot.set(Number(history.machine_id), { serialized: JSON.stringify(normalized), updatedAt: savedMachine[0].updated_at });
+    }
+    // Trigger syncs remaining source entries; now delete the selected history row and audit.
+    const { error: auditError } = await client.from('production_record_audit')
+      .delete().eq('production_record_id', id);
+    if (auditError) throw new Error('Sumber sudah dihapus, tetapi log riwayat gagal dihapus: ' + auditError.message);
+    const { data: deleted, error: deleteError } = await client.from('production_records')
+      .delete().eq('id', id).select('id');
+    if (deleteError) throw new Error('Sumber sudah dihapus, tetapi riwayat gagal dihapus: ' + deleteError.message);
+    if (!deleted || deleted.length !== 1) throw new Error('Sumber sudah dihapus, tetapi baris riwayat tidak ditemukan.');
     return true;
   }
 
