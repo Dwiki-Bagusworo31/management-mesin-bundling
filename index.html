@@ -671,7 +671,7 @@ function setProductionHistoryView(next){productionHistoryView=next==='achievemen
 function getAchievementDowntimeForShift(machine,shift,selectedDates=[]){
  const logs=Array.isArray(machine?.maintenanceLogs)?machine.maintenanceLogs:[];
  return logs.map(log=>{
-  const startRaw=String(log.date||''),startDate=startRaw.slice(0,10),startTime=(startRaw.match(/T(\\d{2}:\\d{2})/)||[])[1]||'';
+  const startRaw=String(log.date||''),startDate=startRaw.slice(0,10),startTime=(startRaw.match(/T(\d{2}:\d{2})/)||[])[1]||'';
   if(!startDate||!startTime)return null;
   let minutes=Number(log.downtimeMinutes);
   if(!(minutes>0)){
