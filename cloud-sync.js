@@ -133,29 +133,40 @@
       .eq('machine_id', history.machine_id).single();
     if (machineError) throw new Error('Gagal membaca data mesin: ' + machineError.message);
     const machineData = parseMachineData(machineRow.data);
-    if (!machineData || !machineData.shiftProduction) throw new Error('Sumber catatan produksi tidak ditemukan pada data mesin.');
-    const shiftRows = machineData.shiftProduction[String(history.shift)];
-    if (!Array.isArray(shiftRows)) throw new Error('Data Shift sumber tidak valid.');
-    const sourceIndex = shiftRows.findIndex(row => String(row?.id || '') === String(history.source_entry_key || id));
-    if (sourceIndex < 0) throw new Error('Catatan sumber tidak ditemukan. Penghapusan dibatalkan agar data mesin tidak berubah.');
-    shiftRows.splice(sourceIndex, 1);
-    const updatedAt = new Date().toISOString();
-    const { data: savedMachine, error: saveMachineError } = await client.from(TABLE)
-      .update({ data: machineData, updated_at: updatedAt })
-      .eq('machine_id', history.machine_id)
-      .eq('updated_at', machineRow.updated_at)
-      .select('machine_id,machine_code,data,updated_at');
-    if (saveMachineError) throw new Error('Gagal menghapus sumber dari data mesin: ' + saveMachineError.message);
-    if (!savedMachine || savedMachine.length !== 1) throw new Error('Data mesin berubah di perangkat lain. Muat ulang sebelum menghapus.');
-    const localMachines = appBridge.getMachines();
-    const localMachine = Array.isArray(localMachines) ? localMachines.find(m => Number(m.id) === Number(history.machine_id)) : null;
-    if (localMachine?.shiftProduction?.[String(history.shift)]) {
-      localMachine.shiftProduction[String(history.shift)] = localMachine.shiftProduction[String(history.shift)].filter(row => String(row?.id || '') !== String(history.source_entry_key || id));
-      appBridge.setMachines(localMachines);
-      localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(localMachines));
+    if (!machineData || !machineData.shiftProduction || typeof machineData.shiftProduction !== 'object') {
+      throw new Error('Struktur sumber produksi pada data mesin tidak valid. Riwayat tidak dihapus.');
     }
-    if (localMachine && typeof lastCloudSnapshot !== 'undefined') {
-      lastCloudSnapshot.set(Number(history.machine_id), { serialized: JSON.stringify(localMachine), updatedAt: savedMachine[0].updated_at });
+    const shiftRows = machineData.shiftProduction[String(history.shift)];
+    if (shiftRows !== undefined && !Array.isArray(shiftRows)) {
+      throw new Error('Data Shift sumber tidak valid. Riwayat tidak dihapus.');
+    }
+    const sourceRows = Array.isArray(shiftRows) ? shiftRows : [];
+    const sourceIndex = sourceRows.findIndex(row => String(row?.id || '') === String(history.source_entry_key || id));
+    let savedMachine = null;
+    // Some legacy/orphaned history rows no longer have a matching source entry.
+    // In that case there is nothing to remove from machine_records; delete the orphaned
+    // history and its audit below instead of blocking the user forever.
+    if (sourceIndex >= 0) {
+      sourceRows.splice(sourceIndex, 1);
+      const updatedAt = new Date().toISOString();
+      const { data: savedRows, error: saveMachineError } = await client.from(TABLE)
+        .update({ data: machineData, updated_at: updatedAt })
+        .eq('machine_id', history.machine_id)
+        .eq('updated_at', machineRow.updated_at)
+        .select('machine_id,machine_code,data,updated_at');
+      if (saveMachineError) throw new Error('Gagal menghapus sumber dari data mesin: ' + saveMachineError.message);
+      if (!savedRows || savedRows.length !== 1) throw new Error('Data mesin berubah di perangkat lain. Muat ulang sebelum menghapus.');
+      savedMachine = savedRows[0];
+      const localMachines = appBridge.getMachines();
+      const localMachine = Array.isArray(localMachines) ? localMachines.find(m => Number(m.id) === Number(history.machine_id)) : null;
+      if (localMachine?.shiftProduction?.[String(history.shift)]) {
+        localMachine.shiftProduction[String(history.shift)] = localMachine.shiftProduction[String(history.shift)].filter(row => String(row?.id || '') !== String(history.source_entry_key || id));
+        appBridge.setMachines(localMachines);
+        localStorage.setItem('orson_bundling_machines_v1', JSON.stringify(localMachines));
+      }
+      if (localMachine && typeof lastCloudSnapshot !== 'undefined') {
+        lastCloudSnapshot.set(Number(history.machine_id), { serialized: JSON.stringify(localMachine), updatedAt: savedMachine.updated_at });
+      }
     }
     // Trigger syncs remaining source entries; now delete the selected history row and audit.
     const { error: auditError } = await client.from('production_record_audit')
