@@ -898,6 +898,34 @@ window.openMachine = openMachine;
 
 render();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
-<script src="./cloud-sync.js"></script>
+<script>
+(function loadSupabaseClient(sources,index){
+  if(index>=sources.length){
+    const fallback=document.createElement('script');
+    fallback.src='./cloud-sync.js';
+    fallback.onerror=function(){document.documentElement.classList.add('auth-locked');const message=document.getElementById('cloudLoginError');if(message)message.textContent='Gagal memuat modul sinkronisasi aplikasi. Muat ulang halaman.';};
+    document.head.appendChild(fallback);
+    return;
+  }
+  const script=document.createElement('script');
+  script.src=sources[index];
+  script.async=false;
+  script.onload=function(){
+    if(window.supabase&&typeof window.supabase.createClient==='function'){
+      const sync=document.createElement('script');
+      sync.src='./cloud-sync.js';
+      sync.onerror=function(){const message=document.getElementById('cloudLoginError');if(message)message.textContent='Modul sinkronisasi gagal dimuat. Muat ulang halaman.';};
+      document.head.appendChild(sync);
+    }else{
+      script.remove();
+      loadSupabaseClient(sources,index+1);
+    }
+  };
+  script.onerror=function(){script.remove();loadSupabaseClient(sources,index+1);};
+  document.head.appendChild(script);
+})([
+  'https://unpkg.com/@supabase/supabase-js@2.120.1/dist/umd/supabase.js',
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js'
+],0);
+</script>
 </body></html>
