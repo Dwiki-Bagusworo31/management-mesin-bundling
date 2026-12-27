@@ -513,21 +513,28 @@ svg text{font-weight:500!important;text-shadow:none!important}
 }
 </style>
 <style>
-/* Readability: downtime details inside each Leader card */
-.leader-downtime-details{width:100%;margin-top:10px;text-align:left;font-size:12px;line-height:1.5;color:#20384b}
-.leader-downtime-details summary{cursor:pointer;font-size:12px;line-height:1.5;font-weight:800;padding:9px 10px;border-radius:7px;background:#e7eff5;color:#183247}
-.leader-downtime-details .tablewrap{max-width:100%;overflow-x:auto;overflow-y:hidden;margin-top:8px;border:1px solid #cbd6df;border-radius:7px;background:#fff;scrollbar-width:thin}
-.leader-downtime-details table{min-width:610px;width:100%;border-collapse:collapse;table-layout:auto;font-size:12px;line-height:1.45;color:#20384b}
-.leader-downtime-details th,.leader-downtime-details td{padding:9px 10px;border-bottom:1px solid #d5dee6;text-align:left;vertical-align:middle;white-space:normal}
-.leader-downtime-details th{background:#243c50;color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
-.leader-downtime-details td{font-weight:600;color:#263d50}
-.leader-downtime-details tbody tr:nth-child(even){background:#f1f5f8}
+/* High-contrast downtime table: readable at card width and while scrolling */
+.leader-achievement-column{min-width:0!important}
+.leader-downtime-details{width:100%;min-width:0;box-sizing:border-box;margin-top:12px;text-align:left;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.55;color:#172b3d}
+.leader-downtime-details summary{cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 12px;border:1px solid #b8d9d2;border-radius:8px;background:#e4f4ef;color:#145b4b;font-size:13px;line-height:1.4;font-weight:800}
+.leader-downtime-details summary:hover{background:#d5eee6}
+.leader-downtime-details .tablewrap{width:100%;max-width:100%;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;margin-top:9px;border:1px solid #b9cbd8;border-radius:8px;background:#fff;scrollbar-width:thin;scrollbar-color:#52748b #e7eef3}
+.leader-downtime-details table{width:100%;min-width:690px;border-collapse:separate;border-spacing:0;table-layout:auto;font-size:13px;line-height:1.5;color:#183247;background:#fff}
+.leader-downtime-details th{position:sticky;top:0;padding:11px 12px;background:#173e56;color:#fff;text-align:left;font-size:12px;font-weight:800;letter-spacing:.035em;white-space:nowrap;border-bottom:3px solid #20a58a}
+.leader-downtime-details td{padding:11px 12px;color:#20394d;font-size:13px;font-weight:600;text-align:left;vertical-align:middle;white-space:normal;border-bottom:1px solid #d8e4eb}
+.leader-downtime-details tbody tr:nth-child(odd){background:#f4f8fb}
+.leader-downtime-details tbody tr:nth-child(even){background:#eaf2f7}
+.leader-downtime-details tbody tr:hover{background:#dcefe9}
 .leader-downtime-details tbody tr:last-child td{border-bottom:0}
-.leader-downtime-details .tablewrap::-webkit-scrollbar{height:11px}
-.leader-downtime-details .tablewrap::-webkit-scrollbar-thumb{background:#71869a;border-radius:10px}
+.leader-downtime-details td:nth-child(1),.leader-downtime-details td:nth-child(2),.leader-downtime-details td:nth-child(3),.leader-downtime-details td:nth-child(4){white-space:nowrap}
+.leader-downtime-details td:nth-child(4){font-weight:800;color:#a33b32}
+.leader-downtime-details .tablewrap::-webkit-scrollbar{height:13px}
+.leader-downtime-details .tablewrap::-webkit-scrollbar-track{background:#e7eef3;border-radius:10px}
+.leader-downtime-details .tablewrap::-webkit-scrollbar-thumb{background:#52748b;border:2px solid #e7eef3;border-radius:10px}
 @media(max-width:600px){
- .leader-downtime-details table{min-width:590px;font-size:12px}
- .leader-downtime-details th,.leader-downtime-details td{padding:9px 8px}
+ .leader-downtime-details summary{font-size:13px;padding:12px}
+ .leader-downtime-details table{min-width:690px;font-size:13px}
+ .leader-downtime-details th,.leader-downtime-details td{padding:11px 10px}
 }
 </style></head>
 <body>
