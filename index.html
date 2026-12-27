@@ -853,9 +853,10 @@ function renderProductionAchievementChart(rows){
    g.count++;g.shifts.add(Number(x.shift));
   });
   const leaders=[...leaderGroups.values()].map(g=>({...g,achievement:g.target>0?g.output/g.target*100:null})).sort((a,b)=>a.leader.localeCompare(b.leader,'id'));
-  const selectedDates=[...new Set(machineRows.map(x=>String(x.record.production_date||'')).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)))];
+  // Downtime tidak dibatasi oleh filter tanggal Riwayat Produksi.
+  // Semua kejadian mesin dipetakan ke Leader menurut tanggal operasional dan shift-nya.
   const downtimeByLeader=new Map(leaders.map(g=>[g.leader,[]]));
-  [1,2,3].forEach(sh=>getAchievementDowntimeForShift(machine,sh,selectedDates).forEach(log=>{
+  [1,2,3].forEach(sh=>getAchievementDowntimeForShift(machine,sh).forEach(log=>{
    if(downtimeByLeader.has(log.leader))downtimeByLeader.get(log.leader).push({...log,shift:sh});
   }));
   const leaderColumns=leaders.map(g=>{
