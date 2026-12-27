@@ -669,7 +669,13 @@ function analysisMetrics(selectedDates=analysisSelectedDates){
     machineHours+=mins/60;
    }
   });
-  const targetPPIC=[1,2,3].flatMap(shift=>Array.isArray(m.shiftProduction?.[shift])?m.shiftProduction[shift]:[]).filter(r=>analysisDateMatches(r.date,selected)).reduce((sum,r)=>sum+(r.targetPPIC!==''&&r.targetPPIC!==null&&r.targetPPIC!==undefined&&Number.isFinite(Number(r.targetPPIC))?Number(r.targetPPIC):0),0);
+  // Target PPIC harus diakumulasikan dari snapshot tiap catatan produksi,
+  // memakai himpunan record dan filter tanggal yang sama dengan Output.
+  const targetPPIC=records.reduce((sum,r)=>{
+   const payload=r.source_payload&&typeof r.source_payload==='object'?r.source_payload:{};
+   const value=payload.targetPPIC;
+   return sum+(value!==''&&value!==null&&value!==undefined&&Number.isFinite(Number(value))?Number(value):0);
+  },0);
   const downtime=completed.reduce((n,x)=>n+(Number(x.downtimeMinutes)||0),0);
   return {id:m.id,name:m.name,code:m.code,downtime,machineHours,targetPPIC,output,productionCount:records.length,repairs:repairs.length};
  });
