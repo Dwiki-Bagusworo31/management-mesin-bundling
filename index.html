@@ -536,6 +536,43 @@ svg text{font-weight:500!important;text-shadow:none!important}
  .leader-downtime-details table{min-width:690px;font-size:13px}
  .leader-downtime-details th,.leader-downtime-details td{padding:11px 10px}
 }
+</style><style>
+/* Dedicated downtime archive task: separate from compact achievement cards */
+.leader-downtime-open{display:flex;flex-direction:column;gap:5px;width:100%;margin-top:12px;padding:11px 12px;border:1px solid #bfd3df;border-radius:9px;background:#edf5f8;color:#1d4a62;text-align:left;cursor:pointer}
+.leader-downtime-open:hover{background:#dcecf2;border-color:#7ca9bb}
+.leader-downtime-open span{font-size:12px;font-weight:700}
+.leader-downtime-open b{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#173d55}
+.leader-downtime-task{position:fixed;inset:0;z-index:100010;overflow:auto;padding:22px;background:rgba(11,27,40,.72);font-family:Arial,Helvetica,sans-serif}
+.leader-downtime-task-page{max-width:1440px;min-height:calc(100vh - 44px);margin:0 auto;padding:24px;border:1px solid #cbd9e2;border-radius:14px;background:#f3f7fa;color:#1b3041;box-shadow:0 22px 70px #0005}
+.leader-downtime-task-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:18px;border-bottom:1px solid #d5e0e8}
+.leader-downtime-eyebrow{font-size:11px;font-weight:800;letter-spacing:.1em;color:#147d75}
+.leader-downtime-task-head h2{margin:7px 0 4px;font-size:25px;color:#142e42}
+.leader-downtime-task-head p{margin:0;font-size:14px;font-weight:600;color:#52697a}
+.leader-downtime-task-close{width:42px;height:42px;border:0;border-radius:9px;background:#dfe9ef;color:#183c53;font-size:28px;cursor:pointer}
+.leader-downtime-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.leader-downtime-kpis div{display:flex;flex-direction:column;gap:7px;padding:15px;border:1px solid #d2e0e8;border-radius:10px;background:#fff}
+.leader-downtime-kpis span{font-size:12px;font-weight:700;color:#61798a}
+.leader-downtime-kpis b{font-size:20px;color:#173e56}
+.leader-downtime-toolbar{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(130px,1fr)) auto;gap:10px;align-items:end;margin:20px 0 14px;padding:14px;border:1px solid #d1dfe7;border-radius:11px;background:#e8f0f5}
+.leader-downtime-toolbar label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:800;color:#29485d}
+.leader-downtime-toolbar input,.leader-downtime-toolbar select{width:100%;min-height:40px;box-sizing:border-box;padding:8px 10px;border:1px solid #bdced9;border-radius:7px;background:#fff;color:#1e374a;font:13px Arial,sans-serif}
+.leader-downtime-reset,.leader-downtime-task-foot button{min-height:40px;padding:8px 13px;border:1px solid #9fb7c6;border-radius:7px;background:#fff;color:#234a60;font-weight:800;cursor:pointer}
+.leader-downtime-table-wrap{overflow:auto;border:1px solid #c9d8e1;border-radius:10px;background:#fff}
+.leader-downtime-table-wrap table{width:100%;min-width:1000px;border-collapse:separate;border-spacing:0}
+.leader-downtime-table-wrap th{position:sticky;top:0;padding:13px 12px;background:#193f56;color:#fff;text-align:left;font-size:12px;letter-spacing:.04em;white-space:nowrap;border-bottom:3px solid #21a58b}
+.leader-downtime-table-wrap td{padding:13px 12px;border-bottom:1px solid #dbe5eb;color:#253f52;font-size:13px;line-height:1.5;vertical-align:top}
+.leader-downtime-table-wrap tbody tr:nth-child(even){background:#edf4f8}
+.leader-downtime-table-wrap tbody tr:hover{background:#dff1eb}
+.leader-downtime-shift,.leader-downtime-state{display:inline-block;padding:5px 8px;border-radius:6px;font-size:11px;font-weight:800;white-space:nowrap}
+.leader-downtime-shift.shift-1{background:#e0efff;color:#18558b}.leader-downtime-shift.shift-2{background:#fff0d8;color:#88520b}.leader-downtime-shift.shift-3{background:#ece5ff;color:#583d91}
+.leader-downtime-duration{font-weight:800;color:#a43e35!important;white-space:nowrap}
+.leader-downtime-state.done{background:#dff2e9;color:#176345}.leader-downtime-state.ongoing{background:#fff0d8;color:#87520c}
+.leader-downtime-no-results{padding:42px;text-align:center;border:1px dashed #b9cbd7;border-radius:10px;background:#fff;color:#60788a;font-weight:700}
+.leader-downtime-task-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 2px;color:#52697a;font-size:12px;font-weight:700}
+.leader-downtime-task-foot>div{display:flex;align-items:center;gap:10px}.leader-downtime-task-foot b{white-space:nowrap;color:#1c4057}
+.leader-downtime-task-foot button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:850px){.leader-downtime-task{padding:8px}.leader-downtime-task-page{padding:14px;min-height:calc(100vh - 16px)}.leader-downtime-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.leader-downtime-search{grid-column:1/-1}}
+@media(max-width:520px){.leader-downtime-kpis{grid-template-columns:1fr}.leader-downtime-toolbar{grid-template-columns:1fr}.leader-downtime-search{grid-column:auto}.leader-downtime-task-head h2{font-size:21px}.leader-downtime-task-foot{align-items:flex-start;flex-direction:column}}
 </style></head>
 <body>
 <div class="shell">
@@ -826,6 +863,33 @@ function getAchievementDowntimeForShift(machine,shift,selectedDates=[]){
  });
  return result.sort((a,b)=>a.shiftDate.localeCompare(b.shiftDate)||a.start.localeCompare(b.start));
 }
+function closeLeaderDowntimeTask(){document.getElementById('leaderDowntimeTask')?.remove();document.body.style.overflow=''}
+function openLeaderDowntimeTask(machineId,leader){
+ const machine=machines.find(m=>String(m.id)===String(machineId));if(!machine)return;
+ const logs=[1,2,3].flatMap(sh=>getAchievementDowntimeForShift(machine,sh).filter(x=>x.leader===leader).map(x=>({...x,shift:sh}))).sort((a,b)=>a.shiftDate.localeCompare(b.shiftDate)||a.start.localeCompare(b.start));
+ const total=logs.reduce((n,x)=>n+x.minutes,0);
+ document.getElementById('leaderDowntimeTask')?.remove();
+ const overlay=document.createElement('div');overlay.id='leaderDowntimeTask';overlay.className='leader-downtime-task';
+ overlay.innerHTML='<section class="leader-downtime-task-page" role="dialog" aria-modal="true" aria-label="Arsip downtime Leader"><header class="leader-downtime-task-head"><div><div class="leader-downtime-eyebrow">PT ORSON INDONESIA · ARSIP OPERASIONAL</div><h2>Riwayat Downtime</h2><p>'+esc(machine.name)+' · '+esc(leader)+'</p></div><button type="button" class="leader-downtime-task-close" aria-label="Tutup" onclick="closeLeaderDowntimeTask()">×</button></header><div class="leader-downtime-kpis"><div><span>Total Catatan</span><b>'+logs.length.toLocaleString('id-ID')+'</b></div><div><span>Total Downtime</span><b>'+formatDowntimeMinutes(total)+'</b></div><div><span>Mesin</span><b>'+esc(machine.code||machine.name)+'</b></div></div><div class="leader-downtime-toolbar"><label class="leader-downtime-search">Cari catatan<input id="leaderDowntimeSearch" type="search" placeholder="Cari tanggal, jenis, jam, keterangan..."></label><label>Filter Shift<select id="leaderDowntimeShift"><option value="">Semua Shift</option><option value="1">Shift 1</option><option value="2">Shift 2</option><option value="3">Shift 3</option></select></label><label>Dari tanggal<input id="leaderDowntimeFrom" type="date"></label><label>Sampai tanggal<input id="leaderDowntimeTo" type="date"></label><button type="button" class="leader-downtime-reset" id="leaderDowntimeReset">Reset Filter</button></div><div class="leader-downtime-results" id="leaderDowntimeResults"></div><footer class="leader-downtime-task-foot"><span id="leaderDowntimeCount"></span><div><button type="button" id="leaderDowntimePrev">← Sebelumnya</button><b id="leaderDowntimePage"></b><button type="button" id="leaderDowntimeNext">Berikutnya →</button></div></footer></section>';
+ document.body.appendChild(overlay);document.body.style.overflow='hidden';
+ let page=1;const pageSize=25;
+ const el=id=>overlay.querySelector('#'+id);
+ const renderRows=()=>{
+  const query=el('leaderDowntimeSearch').value.trim().toLocaleLowerCase('id'),shift=el('leaderDowntimeShift').value,from=el('leaderDowntimeFrom').value,to=el('leaderDowntimeTo').value;
+  const filtered=logs.filter(x=>(!shift||String(x.shift)===shift)&&(!from||x.shiftDate>=from)&&(!to||x.shiftDate<=to)&&(!query||[x.shiftDate,x.start,x.end,x.type,x.description,x.leader,'shift '+x.shift].join(' ').toLocaleLowerCase('id').includes(query)));
+  const pages=Math.max(1,Math.ceil(filtered.length/pageSize));page=Math.min(page,pages);
+  const visible=filtered.slice((page-1)*pageSize,page*pageSize);
+  el('leaderDowntimeResults').innerHTML=visible.length?'<div class="leader-downtime-table-wrap"><table><thead><tr><th>No.</th><th>Tanggal Operasional</th><th>Shift</th><th>Waktu Kejadian</th><th>Durasi</th><th>Jenis</th><th>Keterangan</th><th>Status</th></tr></thead><tbody>'+visible.map((x,i)=>'<tr><td>'+( (page-1)*pageSize+i+1)+'</td><td>'+esc(x.shiftDate)+'</td><td><span class="leader-downtime-shift shift-'+x.shift+'">Shift '+x.shift+'</span></td><td>'+esc(x.start)+' – '+esc(x.end)+'</td><td class="leader-downtime-duration">'+formatDowntimeMinutes(x.minutes)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.description)+'</td><td><span class="leader-downtime-state '+(x.ongoing?'ongoing':'done')+'">'+(x.ongoing?'Berjalan':'Selesai')+'</span></td></tr>').join('')+'</tbody></table></div>':'<div class="leader-downtime-no-results">Tidak ada catatan yang cocok dengan filter.</div>';
+  el('leaderDowntimeCount').textContent='Menampilkan '+(filtered.length?(page-1)*pageSize+1:0)+'–'+Math.min(page*pageSize,filtered.length)+' dari '+filtered.length+' catatan';
+  el('leaderDowntimePage').textContent='Halaman '+page+' / '+pages;
+  el('leaderDowntimePrev').disabled=page<=1;el('leaderDowntimeNext').disabled=page>=pages;
+ };
+ ['leaderDowntimeSearch','leaderDowntimeShift','leaderDowntimeFrom','leaderDowntimeTo'].forEach(id=>el(id).addEventListener('input',()=>{page=1;renderRows()}));
+ el('leaderDowntimeReset').addEventListener('click',()=>{['leaderDowntimeSearch','leaderDowntimeShift','leaderDowntimeFrom','leaderDowntimeTo'].forEach(id=>el(id).value='');page=1;renderRows()});
+ el('leaderDowntimePrev').addEventListener('click',()=>{page--;renderRows()});el('leaderDowntimeNext').addEventListener('click',()=>{page++;renderRows()});
+ overlay.addEventListener('click',e=>{if(e.target===overlay)closeLeaderDowntimeTask()});
+ overlay.querySelector('.leader-downtime-task-close').focus();renderRows();
+}
 function openAchievementDowntimeDetails(shift){
  const logs=achievementDowntimeByShift[Number(shift)]||[];
  const machine=machines.find(m=>String(m.id)===String(productionAchievementMachineId));
@@ -879,8 +943,7 @@ function renderProductionAchievementChart(rows){
   const leaderColumns=leaders.map(g=>{
    const good=g.achievement!==null&&g.achievement>threshold,pct=g.achievement===null?0:Math.min(100,Math.max(0,g.achievement));
    const downtime=downtimeByLeader.get(g.leader)||[],downtimeTotal=downtime.reduce((n,x)=>n+x.minutes,0);
-   const downtimeRows=downtime.length?downtime.slice().sort((a,b)=>a.shiftDate.localeCompare(b.shiftDate)||a.start.localeCompare(b.start)).map(x=>'<tr><td>'+esc(x.shiftDate)+'</td><td>Shift '+x.shift+'</td><td>'+esc(x.start)+'–'+esc(x.end)+'</td><td>'+formatDowntimeMinutes(x.minutes)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.description)+'</td></tr>').join(''):'<tr><td colspan="6">Tidak ada downtime yang terhubung dengan Leader ini pada tanggal terpilih.</td></tr>';
-   return '<article class="achievement-column leader-achievement-column"><div class="achievement-column-value '+(good?'good':'low')+'">'+(g.achievement===null?'—':g.achievement.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%')+'</div><div class="achievement-column-track"><div class="achievement-column-fill '+(good?'good':'low')+'" style="height:'+pct.toFixed(2)+'%"></div></div><b class="achievement-column-name">'+esc(machine?.name||'Mesin')+'</b><small>'+esc(g.leader)+'</small><div class="achievement-column-detail"><span>Target PPIC</span><b>'+(g.targetCount?g.target.toLocaleString('id-ID'):'—')+' BOX</b><span>Output</span><b>'+g.output.toLocaleString('id-ID')+' BOX</b><span>Total Downtime</span><b>'+formatDowntimeMinutes(downtimeTotal)+'</b></div><details class="leader-downtime-details"><summary>Rincian Downtime ('+downtime.length+')</summary><div class="tablewrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>Shift</th><th>Jam</th><th>Durasi</th><th>Jenis</th><th>Keterangan</th></tr></thead><tbody>'+downtimeRows+'</tbody></table></div></details></article>';
+   return '<article class="achievement-column leader-achievement-column"><div class="achievement-column-value '+(good?'good':'low')+'">'+(g.achievement===null?'—':g.achievement.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%')+'</div><div class="achievement-column-track"><div class="achievement-column-fill '+(good?'good':'low')+'" style="height:'+pct.toFixed(2)+'%"></div></div><b class="achievement-column-name">'+esc(machine?.name||'Mesin')+'</b><small>'+esc(g.leader)+'</small><div class="achievement-column-detail"><span>Target PPIC</span><b>'+(g.targetCount?g.target.toLocaleString('id-ID'):'—')+' BOX</b><span>Output</span><b>'+g.output.toLocaleString('id-ID')+' BOX</b><span>Total Downtime</span><b>'+formatDowntimeMinutes(downtimeTotal)+'</b></div><button type="button" class="leader-downtime-open" onclick="openLeaderDowntimeTask(&quot;'+esc(machine?.id??productionAchievementMachineId)+'&quot;,&quot;'+esc(g.leader)+'&quot;)"><span>Lihat seluruh catatan downtime</span><b>'+downtime.length+' catatan <span aria-hidden="true">↗</span></b></button></article>';
   }).join('');
   return '<section class="panel achievement-chart-panel">'+thresholdControl+'<div class="achievement-detail-head"><button class="btn" type="button" onclick="closeProductionMachineAchievement()">← Kembali ke Semua Mesin</button><div><h2>'+esc(machine?.name||'Mesin')+'</h2><p class="muted">'+esc(machine?.code||'')+' · Performa produksi berdasarkan Leader · sumber: Riwayat Produksi</p></div></div><div class="achievement-legend"><span><i class="achievement-dot good"></i> Di atas '+threshold+'%</span><span><i class="achievement-dot low"></i> '+threshold+'% atau kurang</span></div>'+(leaderColumns?'<div class="achievement-column-chart leader-achievement-chart">'+leaderColumns+'</div>':'<div class="empty">Belum ada catatan produksi dengan nama Leader yang dapat dipastikan pada filter ini.</div>')+(unassigned?'<p class="leader-performance-note">'+unassigned+' catatan produksi belum memiliki identitas Leader yang dapat dipastikan; tidak dimasukkan ke penilaian.</p>':'')+'</section>';
  }
