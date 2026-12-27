@@ -750,30 +750,50 @@ async function saveAchievementThreshold(){const input=document.getElementById('a
 function setProductionHistoryView(next){productionHistoryView=next==='achievement'?'achievement':'records';productionAchievementMachineId=null;render();renderProductionHistoryRows()}function openProductionMachineAchievement(machineId){productionAchievementMachineId=String(machineId);renderProductionHistoryRows()}function closeProductionMachineAchievement(){productionAchievementMachineId=null;renderProductionHistoryRows()}
 function getAchievementDowntimeForShift(machine,shift,selectedDates=[]){
  const logs=Array.isArray(machine?.maintenanceLogs)?machine.maintenanceLogs:[];
- return logs.map(log=>{
-  const startRaw=String(log.date||''),startDate=startRaw.slice(0,10),startTime=(startRaw.match(/T(\d{2}:\d{2})/)||[])[1]||'';
-  if(!startDate||!startTime)return null;
-  const hour=Number(startTime.slice(0,2)),minute=Number(startTime.slice(3,5)),clock=hour*60+minute;
-  const overnightShift3=Number(shift)===3&&clock<420;
-  const operationalDate=new Date(startDate+'T00:00:00');
-  if(overnightShift3)operationalDate.setDate(operationalDate.getDate()-1);
-  const shiftDate=operationalDate.getFullYear()+'-'+String(operationalDate.getMonth()+1).padStart(2,'0')+'-'+String(operationalDate.getDate()).padStart(2,'0');
-  if(selectedDates.length&&!selectedDates.includes(shiftDate))return null;
-  let minutes=Number(log.downtimeMinutes);
-  if(!(minutes>0)){
-   const start=new Date(startRaw);
-   const end=log.completedAt?new Date(String(log.completedAt).replace(' ','T')):(log.completed===true?null:new Date());
-   if(!Number.isNaN(start.getTime())&&end&&!Number.isNaN(end.getTime())&&end>=start)minutes=Math.round((end-start)/60000);
+ const pad=n=>String(n).padStart(2,'0');
+ const dateKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+ const parseLocal=value=>{const m=String(value||'').match(/^(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})/);return m?new Date(Number(m[1]),Number(m[2])-1,Number(m[3]),Number(m[4]),Number(m[5]),0,0):null};
+ const leaderFor=(date,sh)=>{
+  const matches=productionHistoryRecords.filter(r=>String(r.machine_id)===String(machine?.id)&&String(r.production_date)===date&&Number(r.shift)===Number(sh));
+  const names=[...new Set(matches.map(r=>productionRecordLeader({record:r,machine})).filter(n=>n&&n!=='Belum tercatat'))];
+  return names.length===1?names[0]:'Belum tercatat';
+ };
+ const result=[];
+ logs.forEach(log=>{
+  const startAt=parseLocal(log.date);if(!startAt)return;
+  let endAt=parseLocal(log.completedAt);
+  const storedMinutes=Number(log.downtimeMinutes);
+  if(!endAt&&storedMinutes>0)endAt=new Date(startAt.getTime()+storedMinutes*60000);
+  if(!endAt&&log.completed!==true)endAt=new Date();
+  if(!endAt||endAt<=startAt)return;
+  // Potong interval pada setiap batas shift. Minggu memakai jadwal Senin-Jumat.
+  let cursor=new Date(startAt);
+  for(let guard=0;cursor<endAt&&guard<400;guard++){
+   const dayStart=new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate());
+   const dow=dayStart.getDay(),saturday=dow===6;
+   const ranges=saturday?[[1,420,720],[2,720,1020],[3,1020,1320]]:[[1,420,900],[2,900,1380],[3,1380,1860]];
+   let nextBoundary=new Date(dayStart.getTime()+86400000),assigned=null,segmentEnd=null,operationalDate=null;
+   for(const [sh,from,to] of ranges){
+    let rangeStart=new Date(dayStart.getTime()+from*60000),rangeEnd=new Date(dayStart.getTime()+to*60000);
+    if(sh===3&&!saturday)rangeEnd=new Date(dayStart.getTime()+1860*60000);
+    if(cursor>=rangeStart&&cursor<rangeEnd){assigned=sh;segmentEnd=new Date(Math.min(endAt.getTime(),rangeEnd.getTime()));operationalDate=new Date(dayStart);break}
+    if(rangeStart>cursor&&rangeStart<nextBoundary)nextBoundary=rangeStart;
+    if(rangeEnd>cursor&&rangeEnd<nextBoundary)nextBoundary=rangeEnd;
+   }
+   if(assigned!==null&&segmentEnd>cursor){
+    const shiftDate=dateKey(operationalDate),minutes=Math.round((segmentEnd-cursor)/60000);
+    if(Number(shift)===assigned&&(!selectedDates.length||selectedDates.includes(shiftDate))){
+     result.push({date:shiftDate,shiftDate,start:pad(cursor.getHours())+':'+pad(cursor.getMinutes()),end:pad(segmentEnd.getHours())+':'+pad(segmentEnd.getMinutes()),minutes,description:String(log.description||'Tanpa keterangan'),leader:leaderFor(shiftDate,assigned),type:String(log.type||'Status Mesin'),ongoing:log.completed!==true});
+    }
+    cursor=segmentEnd;
+   }else{
+    // Di luar jam operasi (jeda antar-shift/hari Sabtu setelah shift 3), lanjutkan ke batas berikutnya.
+    const advance=nextBoundary>cursor?nextBoundary:new Date(dayStart.getTime()+86400000);
+    cursor=new Date(Math.min(endAt.getTime(),advance.getTime()));
+   }
   }
-  if(!(minutes>0))return null;
-  const day=operationalDate.getDay(),saturday=day===6;
-  if(day===0)return null;
-  const ranges=saturday?{1:[420,720],2:[720,1020],3:[1020,1320]}:{1:[420,900],2:[900,1380],3:[1380,1860]};
-  const range=ranges[Number(shift)];if(!range)return null;
-  const normalized=overnightShift3?clock+1440:clock;
-  if(normalized<range[0]||normalized>=range[1])return null;
-  return {date:startDate,shiftDate,start:startTime,end:log.completedAt?String(log.completedAt).replace('T',' ').slice(11,16):(log.completed===true?'':'Berlangsung'),minutes,description:String(log.description||'Tanpa keterangan'),leader:String(log.leaderSnapshot||log.leaderName||'Belum tercatat'),type:String(log.type||'Status Mesin'),ongoing:log.completed!==true};
- }).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+ });
+ return result.sort((a,b)=>a.shiftDate.localeCompare(b.shiftDate)||a.start.localeCompare(b.start));
 }
 function openAchievementDowntimeDetails(shift){
  const logs=achievementDowntimeByShift[Number(shift)]||[];
