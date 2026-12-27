@@ -773,9 +773,16 @@ function getAchievementDowntimeForShift(machine,shift,selectedDates=[]){
    const dow=dayStart.getDay(),saturday=dow===6;
    const ranges=saturday?[[1,420,720],[2,720,1020],[3,1020,1320]]:[[1,420,900],[2,900,1380],[3,1380,1860]];
    let nextBoundary=new Date(dayStart.getTime()+86400000),assigned=null,segmentEnd=null,operationalDate=null;
+   // Pukul 00:00–07:00 merupakan sisa Shift 3 hari sebelumnya,
+   // kecuali bila hari sebelumnya Sabtu (Shift 3 Sabtu berakhir pukul 22:00).
+   const previousDay=new Date(dayStart.getTime()-86400000);
+   if(cursor<new Date(dayStart.getTime()+420*60000)&&previousDay.getDay()!==6){
+    const earlyEnd=new Date(dayStart.getTime()+420*60000);
+    assigned=3;segmentEnd=new Date(Math.min(endAt.getTime(),earlyEnd.getTime()));operationalDate=previousDay;
+   }
    for(const [sh,from,to] of ranges){
-    let rangeStart=new Date(dayStart.getTime()+from*60000),rangeEnd=new Date(dayStart.getTime()+to*60000);
-    if(sh===3&&!saturday)rangeEnd=new Date(dayStart.getTime()+1860*60000);
+    if(assigned!==null)break;
+    const rangeStart=new Date(dayStart.getTime()+from*60000),rangeEnd=new Date(dayStart.getTime()+to*60000);
     if(cursor>=rangeStart&&cursor<rangeEnd){assigned=sh;segmentEnd=new Date(Math.min(endAt.getTime(),rangeEnd.getTime()));operationalDate=new Date(dayStart);break}
     if(rangeStart>cursor&&rangeStart<nextBoundary)nextBoundary=rangeStart;
     if(rangeEnd>cursor&&rangeEnd<nextBoundary)nextBoundary=rangeEnd;
