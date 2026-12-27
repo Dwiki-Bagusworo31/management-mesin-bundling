@@ -41,7 +41,10 @@ jobs:
           required = [
               "setProductionHistoryRecords",
               "historyProduct",
-              "historyManpower",
+              "historyLeader",
+              "historyCompatibleProductNames",
+              "historyLeaderNames",
+              "compatibilityProductMatchesMachine",
               "editProductionHistoryRecord",
               "viewProductionHistoryAudit",
               "productionRecordTarget"
