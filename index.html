@@ -512,7 +512,14 @@ svg text{font-weight:500!important;text-shadow:none!important}
  .leader-performance-meter strong{font-size:15px!important}
 }
 </style>
-</head>
+<style>
+.leader-downtime-details{width:100%;margin-top:8px;text-align:left;font-size:10px;color:#29465b}
+.leader-downtime-details summary{cursor:pointer;font-weight:800;padding:7px 8px;border-radius:6px;background:#edf3f7}
+.leader-downtime-details .tablewrap{max-width:100%;overflow:auto;margin-top:6px}
+.leader-downtime-details table{min-width:520px;width:100%;border-collapse:collapse;font-size:9px}
+.leader-downtime-details th,.leader-downtime-details td{padding:6px;border-bottom:1px solid #d9e1e8;text-align:left;vertical-align:top}
+.leader-downtime-details th{background:#2b4052;color:#fff}
+</style></head>
 <body>
 <div class="shell">
 <aside class="side">
@@ -846,9 +853,16 @@ function renderProductionAchievementChart(rows){
    g.count++;g.shifts.add(Number(x.shift));
   });
   const leaders=[...leaderGroups.values()].map(g=>({...g,achievement:g.target>0?g.output/g.target*100:null})).sort((a,b)=>a.leader.localeCompare(b.leader,'id'));
+  const selectedDates=[...new Set(machineRows.map(x=>String(x.record.production_date||'')).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)))];
+  const downtimeByLeader=new Map(leaders.map(g=>[g.leader,[]]));
+  [1,2,3].forEach(sh=>getAchievementDowntimeForShift(machine,sh,selectedDates).forEach(log=>{
+   if(downtimeByLeader.has(log.leader))downtimeByLeader.get(log.leader).push({...log,shift:sh});
+  }));
   const leaderColumns=leaders.map(g=>{
    const good=g.achievement!==null&&g.achievement>threshold,pct=g.achievement===null?0:Math.min(100,Math.max(0,g.achievement));
-   return '<article class="achievement-column leader-achievement-column"><div class="achievement-column-value '+(good?'good':'low')+'">'+(g.achievement===null?'—':g.achievement.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%')+'</div><div class="achievement-column-track"><div class="achievement-column-fill '+(good?'good':'low')+'" style="height:'+pct.toFixed(2)+'%"></div></div><b class="achievement-column-name">'+esc(machine?.name||'Mesin')+'</b><small>'+esc(g.leader)+'</small><div class="achievement-column-detail"><span>Target PPIC</span><b>'+(g.targetCount?g.target.toLocaleString('id-ID'):'—')+' BOX</b><span>Output</span><b>'+g.output.toLocaleString('id-ID')+' BOX</b></div></article>';
+   const downtime=downtimeByLeader.get(g.leader)||[],downtimeTotal=downtime.reduce((n,x)=>n+x.minutes,0);
+   const downtimeRows=downtime.length?downtime.slice().sort((a,b)=>a.shiftDate.localeCompare(b.shiftDate)||a.start.localeCompare(b.start)).map(x=>'<tr><td>'+esc(x.shiftDate)+'</td><td>Shift '+x.shift+'</td><td>'+esc(x.start)+'–'+esc(x.end)+'</td><td>'+formatDowntimeMinutes(x.minutes)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.description)+'</td></tr>').join(''):'<tr><td colspan="6">Tidak ada downtime yang terhubung dengan Leader ini pada tanggal terpilih.</td></tr>';
+   return '<article class="achievement-column leader-achievement-column"><div class="achievement-column-value '+(good?'good':'low')+'">'+(g.achievement===null?'—':g.achievement.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%')+'</div><div class="achievement-column-track"><div class="achievement-column-fill '+(good?'good':'low')+'" style="height:'+pct.toFixed(2)+'%"></div></div><b class="achievement-column-name">'+esc(machine?.name||'Mesin')+'</b><small>'+esc(g.leader)+'</small><div class="achievement-column-detail"><span>Target PPIC</span><b>'+(g.targetCount?g.target.toLocaleString('id-ID'):'—')+' BOX</b><span>Output</span><b>'+g.output.toLocaleString('id-ID')+' BOX</b><span>Total Downtime</span><b>'+formatDowntimeMinutes(downtimeTotal)+'</b></div><details class="leader-downtime-details"><summary>Rincian Downtime ('+downtime.length+')</summary><div class="tablewrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>Shift</th><th>Jam</th><th>Durasi</th><th>Jenis</th><th>Keterangan</th></tr></thead><tbody>'+downtimeRows+'</tbody></table></div></details></article>';
   }).join('');
   return '<section class="panel achievement-chart-panel">'+thresholdControl+'<div class="achievement-detail-head"><button class="btn" type="button" onclick="closeProductionMachineAchievement()">← Kembali ke Semua Mesin</button><div><h2>'+esc(machine?.name||'Mesin')+'</h2><p class="muted">'+esc(machine?.code||'')+' · Performa produksi berdasarkan Leader · sumber: Riwayat Produksi</p></div></div><div class="achievement-legend"><span><i class="achievement-dot good"></i> Di atas '+threshold+'%</span><span><i class="achievement-dot low"></i> '+threshold+'% atau kurang</span></div>'+(leaderColumns?'<div class="achievement-column-chart leader-achievement-chart">'+leaderColumns+'</div>':'<div class="empty">Belum ada catatan produksi dengan nama Leader yang dapat dipastikan pada filter ini.</div>')+(unassigned?'<p class="leader-performance-note">'+unassigned+' catatan produksi belum memiliki identitas Leader yang dapat dipastikan; tidak dimasukkan ke penilaian.</p>':'')+'</section>';
  }
