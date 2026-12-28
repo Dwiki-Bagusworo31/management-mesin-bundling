@@ -436,7 +436,7 @@
 
   async function fetchBoxConfigurations() {
     const { data, error } = await client.from('box_configurations')
-      .select('id,product_weight,packaging,pcs,bundles_per_box,description,is_active,created_at,updated_at')
+      .select('id,product_weight,packaging,pcs,bundles_per_box,description,batch_number,is_active,created_at,updated_at')
       .order('product_weight', { ascending: true })
       .order('packaging', { ascending: true })
       .order('pcs', { ascending: true })
@@ -471,6 +471,7 @@
           pcs: Number(row.pcs),
           bundles_per_box: Number(row.bundles_per_box),
           description: String(row.description || ''),
+          batch_number: String(row.batch_number || '').trim(),
           is_active: row.is_active !== false
         };
         if (!/^[0-9a-f-]{36}$/i.test(String(row.id))) {
@@ -487,6 +488,7 @@
           && Number(previous.pcs) === payload.pcs
           && Number(previous.bundles_per_box) === payload.bundles_per_box
           && String(previous.description || '') === payload.description
+          && String(previous.batch_number || '') === payload.batch_number
           && Boolean(previous.is_active) === payload.is_active;
         if (unchanged) continue;
         const { error } = await client.from('box_configurations')
