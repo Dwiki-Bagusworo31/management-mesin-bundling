@@ -438,7 +438,7 @@
 
   async function fetchBoxConfigurations() {
     const { data, error } = await client.from('box_configurations')
-      .select('id,product_weight,packaging,pcs,bundles_per_box,description,batch_number,is_active,created_at,updated_at')
+      .select('id,product_weight,packaging,pcs,bundles_per_box,description,batch_number,manual_target_ppic,is_active,created_at,updated_at')
       .order('product_weight', { ascending: true })
       .order('packaging', { ascending: true })
       .order('pcs', { ascending: true })
