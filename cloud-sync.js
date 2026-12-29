@@ -436,6 +436,16 @@
     boxConfigRefreshTimer = null;
   }
 
+  async function fetchProductSkuMaster() {
+    const { data, error } = await client.from('product_sku_master')
+      .select('sku_code,product_name')
+      .order('sku_code', { ascending: true });
+    if (error) throw error;
+    const rows = Array.isArray(data) ? data : [];
+    appBridge.setSkuMasterRows(rows);
+    return rows;
+  }
+
   async function fetchBoxConfigurations() {
     const { data, error } = await client.from('box_configurations')
       .select('id,product_weight,packaging,pcs,bundles_per_box,description,batch_number,manual_target_ppic,is_active,created_at,updated_at')
@@ -648,6 +658,7 @@
     try {
       await loadCloud();
       await fetchBoxConfigurations();
+      await fetchProductSkuMaster();
       await fetchProductionHistory();
       await appBridge.loadAchievementThreshold();
       appBridge.render();
