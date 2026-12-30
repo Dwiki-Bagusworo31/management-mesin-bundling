@@ -648,6 +648,68 @@ svg text{font-weight:500!important;text-shadow:none!important}
 .target-building-allocation-summary span{display:flex;flex-direction:column;gap:4px;color:#aebfcd;font-size:10px}
 .target-building-allocation-summary b{color:#f4f7fa;font-size:13px}
 @media(max-width:560px){.target-building-allocation-summary{grid-template-columns:1fr}}
+</style><style>
+/* Dashboard drill-down: elevated machine cards */
+.dashboard-machine-list{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
+ gap:16px;
+ align-items:stretch;
+ padding:18px;
+ border:1px solid #3a5268;
+ border-radius:16px;
+ background:linear-gradient(145deg,rgba(29,48,66,.96),rgba(13,29,43,.98));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 36px rgba(0,0,0,.28);
+}
+.dashboard-machine-row{
+ position:relative;
+ display:grid;
+ grid-template-columns:54px minmax(0,1fr) auto 18px;
+ align-items:center;
+ gap:13px;
+ min-height:92px;
+ padding:17px 16px;
+ text-align:left;
+ color:#edf5fb;
+ border:1px solid #48647a;
+ border-radius:13px;
+ background:linear-gradient(145deg,#304a60 0%,#22394d 55%,#1a2d40 100%);
+ box-shadow:0 7px 0 #102131,0 12px 20px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,filter .18s ease;
+ cursor:pointer;
+}
+.dashboard-machine-row:hover{
+ transform:translateY(-4px);
+ border-color:#55b9ad;
+ box-shadow:0 10px 0 #102131,0 19px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.2);
+ filter:brightness(1.08);
+}
+.dashboard-machine-row:active{transform:translateY(2px);box-shadow:0 3px 0 #102131,0 6px 10px rgba(0,0,0,.24)}
+.dashboard-machine-icon{
+ display:grid;place-items:center;width:54px;height:54px;border-radius:14px;
+ color:#a6f0df;font-size:25px;
+ background:linear-gradient(145deg,#376a72,#1b414d);
+ border:1px solid #579b9b;
+ box-shadow:inset 0 2px 4px rgba(255,255,255,.16),0 5px 10px rgba(0,0,0,.25);
+}
+.dashboard-machine-copy{display:flex;flex-direction:column;gap:7px;min-width:0}
+.dashboard-machine-copy b{font-size:14px;line-height:1.25;font-weight:850;color:#f5f8fb;letter-spacing:.15px}
+.dashboard-machine-copy small{font-size:11px;line-height:1.4;color:#b9cbd7}
+.dashboard-machine-status{
+ justify-self:end;padding:7px 10px;border-radius:999px;font-size:10px;font-weight:850;
+ border:1px solid;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 6px rgba(0,0,0,.2)
+}
+.dashboard-machine-status.is-running{color:#8df0c2;background:linear-gradient(145deg,#176044,#10432f);border-color:#398e68}
+.dashboard-machine-status.is-maintenance{color:#a9d9ff;background:linear-gradient(145deg,#20577a,#163b58);border-color:#4788b1}
+.dashboard-machine-status.is-standby{color:#ffdc91;background:linear-gradient(145deg,#765522,#4e391c);border-color:#a98242}
+.dashboard-machine-arrow{font-size:25px;color:#86cfc7;text-align:center;text-shadow:0 2px 4px #0b1822}
+@media(max-width:650px){
+ .dashboard-machine-list{grid-template-columns:1fr;padding:12px;gap:13px}
+ .dashboard-machine-row{grid-template-columns:44px minmax(0,1fr) auto 14px;gap:10px;padding:13px;min-height:78px}
+ .dashboard-machine-icon{width:44px;height:44px;font-size:21px}
+ .dashboard-machine-copy b{font-size:12px}
+ .dashboard-machine-status{font-size:9px;padding:6px 8px}
+}
 </style></head>
 <body>
 <div class="shell">
@@ -1115,69 +1177,7 @@ async function deleteProductionHistoryRecord(id){const record=productionHistoryR
 async function viewProductionHistoryAudit(id){try{if(!window.__managementBundlingCloud||typeof window.__managementBundlingCloud.fetchProductionRecordAudit!=='function')throw new Error('Koneksi database belum siap.');const rows=await window.__managementBundlingCloud.fetchProductionRecordAudit(id);if(!rows.length){alert('Belum ada perubahan historis yang tercatat untuk catatan ini.');return}const text=rows.map((x,i)=>{const old=x.old_values||{},next=x.new_values||{},fields=['output_boxes','product_name','start_time','end_time','target_boxes','manpower_snapshot'];const diff=fields.filter(k=>JSON.stringify(old[k]??null)!==JSON.stringify(next[k]??null)).map(k=>k+': '+JSON.stringify(old[k]??null)+' → '+JSON.stringify(next[k]??null)).join('\n');return (i+1)+'. '+new Date(x.changed_at).toLocaleString('id-ID')+'\n'+(diff||'Perubahan data')}).join('\n\n');alert('RIWAYAT PERUBAHAN CATATAN\n\n'+text)}catch(e){toast('Gagal memuat log: '+(e.message||'periksa koneksi'))}}
 async function editProductionHistoryRecord(id){const r=productionHistoryRecords.find(x=>String(x.id)===String(id));if(!r)return toast('Catatan tidak ditemukan.');const currentTarget=productionRecordTarget({record:r,machine:machines.find(m=>String(m.id)===String(r.machine_id))});const target=prompt('Target PPIC (BOX):',currentTarget??'');if(target===null)return;if(target.trim()===''||!Number.isFinite(Number(target))||Number(target)<0)return alert('Target PPIC wajib diisi dengan angka 0 atau lebih.');const output=prompt('Hasil Output (BOX):',r.output_boxes??'');if(output===null)return;if(output.trim()!==''&&(!Number.isFinite(Number(output))||Number(output)<0))return alert('Output harus berupa angka 0 atau lebih.');const product=prompt('Nama produk:',r.product_name||'');if(product===null)return;const start=prompt('Jam mulai (HH:MM):',r.start_time||'');if(start===null)return;if(start.trim()&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(start.trim()))return alert('Format jam mulai harus HH:MM.');const end=prompt('Jam selesai (HH:MM):',r.end_time||'');if(end===null)return;if(end.trim()&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(end.trim()))return alert('Format jam selesai harus HH:MM.');const crewDefault=(r.manpower_snapshot||[]).map(p=>p.name).filter(Boolean).join(', ');const crewInput=prompt('Operator / Helper (pisahkan nama dengan koma). Kosongkan bila belum diketahui:',crewDefault);if(crewInput===null)return;const oldCrew=Array.isArray(r.manpower_snapshot)?r.manpower_snapshot:[];const oldByName=new Map(oldCrew.map(p=>[String(p.name||'').trim().toLowerCase(),p]));const crew=crewInput.split(',').map(name=>name.trim()).filter(Boolean).map(name=>{const old=oldByName.get(name.toLowerCase());return {name,role:old?.role||''}});if(!confirm('SIMPAN PERUBAHAN CATATAN PRODUKSI INI KE DATABASE?'))return;try{if(!window.__managementBundlingCloud||typeof window.__managementBundlingCloud.updateProductionRecord!=='function')throw new Error('Koneksi database belum siap.');const updated=await window.__managementBundlingCloud.updateProductionRecord(id,{target_boxes:Number(target),source_payload:{...(r.source_payload&&typeof r.source_payload==='object'?r.source_payload:{}),targetPPIC:Number(target)},output_boxes:output.trim()===''?null:Number(output),product_name:product.trim()||null,start_time:start.trim()||null,end_time:end.trim()||null,manpower_snapshot:crew,manpower_snapshot_available:crew.length>0});productionHistoryRecords=productionHistoryRecords.map(x=>String(x.id)===String(id)?updated:x);renderProductionHistoryRows();toast('Catatan historis berhasil diperbarui. Waktu dan rincian perubahan tercatat otomatis.')}catch(e){toast('Gagal mengubah catatan: '+(e.message||'periksa koneksi'))}}
 function exportProductionHistoryCSV(){const rows=filteredProductionHistory();const data=[['Tanggal','Mesin','Kode','Shift','Jam Mulai','Jam Selesai','Produk','Berat (gram)','Kemasan','PCS','Manpower','Target (BOX)','Hasil Output (BOX)','Terakhir Diubah'],...rows.map(x=>{const r=x.record;return [r.production_date,x.machine.name,r.machine_code_snapshot,'Shift '+x.shift,r.start_time||'',r.end_time||'',r.product_name||'',r.product_weight??'',r.packaging||'',r.pcs??'',productionRecordCrew(r),productionRecordTarget(x)??'',r.output_boxes??'',r.updated_at||'']})];const csv='\ufeff'+data.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='riwayat-produksi-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url)}
-function printProductionHistory(){const rows=filteredProductionHistory();const html='<html><head><title>Riwayat Produksi</title><style>body{font:11px Arial;padding:18px;color:#182532}h1{font-size:19px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #9aa8b5;padding:6px;text-align:left;vertical-align:top}th{background:#e7edf2}</style><style>
-/* Dashboard drill-down: elevated machine cards */
-.dashboard-machine-list{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
- gap:16px;
- align-items:stretch;
- padding:18px;
- border:1px solid #3a5268;
- border-radius:16px;
- background:linear-gradient(145deg,rgba(29,48,66,.96),rgba(13,29,43,.98));
- box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 36px rgba(0,0,0,.28);
-}
-.dashboard-machine-row{
- position:relative;
- display:grid;
- grid-template-columns:54px minmax(0,1fr) auto 18px;
- align-items:center;
- gap:13px;
- min-height:92px;
- padding:17px 16px;
- text-align:left;
- color:#edf5fb;
- border:1px solid #48647a;
- border-radius:13px;
- background:linear-gradient(145deg,#304a60 0%,#22394d 55%,#1a2d40 100%);
- box-shadow:0 7px 0 #102131,0 12px 20px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
- transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,filter .18s ease;
- cursor:pointer;
-}
-.dashboard-machine-row:hover{
- transform:translateY(-4px);
- border-color:#55b9ad;
- box-shadow:0 10px 0 #102131,0 19px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.2);
- filter:brightness(1.08);
-}
-.dashboard-machine-row:active{transform:translateY(2px);box-shadow:0 3px 0 #102131,0 6px 10px rgba(0,0,0,.24)}
-.dashboard-machine-icon{
- display:grid;place-items:center;width:54px;height:54px;border-radius:14px;
- color:#a6f0df;font-size:25px;
- background:linear-gradient(145deg,#376a72,#1b414d);
- border:1px solid #579b9b;
- box-shadow:inset 0 2px 4px rgba(255,255,255,.16),0 5px 10px rgba(0,0,0,.25);
-}
-.dashboard-machine-copy{display:flex;flex-direction:column;gap:7px;min-width:0}
-.dashboard-machine-copy b{font-size:14px;line-height:1.25;font-weight:850;color:#f5f8fb;letter-spacing:.15px}
-.dashboard-machine-copy small{font-size:11px;line-height:1.4;color:#b9cbd7}
-.dashboard-machine-status{
- justify-self:end;padding:7px 10px;border-radius:999px;font-size:10px;font-weight:850;
- border:1px solid;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 6px rgba(0,0,0,.2)
-}
-.dashboard-machine-status.is-running{color:#8df0c2;background:linear-gradient(145deg,#176044,#10432f);border-color:#398e68}
-.dashboard-machine-status.is-maintenance{color:#a9d9ff;background:linear-gradient(145deg,#20577a,#163b58);border-color:#4788b1}
-.dashboard-machine-status.is-standby{color:#ffdc91;background:linear-gradient(145deg,#765522,#4e391c);border-color:#a98242}
-.dashboard-machine-arrow{font-size:25px;color:#86cfc7;text-align:center;text-shadow:0 2px 4px #0b1822}
-@media(max-width:650px){
- .dashboard-machine-list{grid-template-columns:1fr;padding:12px;gap:13px}
- .dashboard-machine-row{grid-template-columns:44px minmax(0,1fr) auto 14px;gap:10px;padding:13px;min-height:78px}
- .dashboard-machine-icon{width:44px;height:44px;font-size:21px}
- .dashboard-machine-copy b{font-size:12px}
- .dashboard-machine-status{font-size:9px;padding:6px 8px}
-}
-</style></head><body><h1>Riwayat Produksi - PT Orson Indonesia</h1><p>Dicetak '+new Date().toLocaleString('id-ID')+'</p><table><tr><th>Tanggal</th><th>Mesin</th><th>Shift</th><th>Jam</th><th>Produk</th><th>Manpower</th><th>Target BOX</th><th>Output BOX</th></tr>'+rows.map(x=>{const r=x.record;return '<tr><td>'+esc(r.production_date||'')+'</td><td>'+esc(x.machine.name)+'</td><td>'+x.shift+'</td><td>'+esc(r.start_time||'')+'–'+esc(r.end_time||'')+'</td><td>'+esc(productionRecordVariant(r))+'</td><td>'+esc(productionRecordCrew(r))+'</td><td>'+esc(productionRecordTarget(x)??'—')+'</td><td>'+esc(r.output_boxes??'—')+'</td></tr>'}).join('')+'</table></body></html>';const w=window.open('','_blank');if(!w){toast('Izinkan pop-up untuk mencetak laporan.');return}w.document.write(html);w.document.close();w.focus();w.print()}
+function printProductionHistory(){const rows=filteredProductionHistory();const html='<html><head><title>Riwayat Produksi</title><style>body{font:11px Arial;padding:18px;color:#182532}h1{font-size:19px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #9aa8b5;padding:6px;text-align:left;vertical-align:top}th{background:#e7edf2}</style></head><body><h1>Riwayat Produksi - PT Orson Indonesia</h1><p>Dicetak '+new Date().toLocaleString('id-ID')+'</p><table><tr><th>Tanggal</th><th>Mesin</th><th>Shift</th><th>Jam</th><th>Produk</th><th>Manpower</th><th>Target BOX</th><th>Output BOX</th></tr>'+rows.map(x=>{const r=x.record;return '<tr><td>'+esc(r.production_date||'')+'</td><td>'+esc(x.machine.name)+'</td><td>'+x.shift+'</td><td>'+esc(r.start_time||'')+'–'+esc(r.end_time||'')+'</td><td>'+esc(productionRecordVariant(r))+'</td><td>'+esc(productionRecordCrew(r))+'</td><td>'+esc(productionRecordTarget(x)??'—')+'</td><td>'+esc(r.output_boxes??'—')+'</td></tr>'}).join('')+'</table></body></html>';const w=window.open('','_blank');if(!w){toast('Izinkan pop-up untuk mencetak laporan.');return}w.document.write(html);w.document.close();w.focus();w.print()}
 function addShiftProduction(s){const m=machines.find(x=>x.id===current);if(!m.shiftProduction)m.shiftProduction={1:[],2:[],3:[]};if(!m.shiftProduction[s])m.shiftProduction[s]=[];const date=new Date();const localDate=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);const team=getShiftTeam(m,s),record={id:crypto.randomUUID(),date:localDate,startTime:'',endTime:'',output:'',product:'',manpowerSnapshot:(team?.members||[]).filter(p=>String(p.name||'').trim()).map(p=>({name:p.name,role:p.role||''})),leaderSnapshot:String(team?.leaderName||'').trim(),snapshotTakenAt:new Date().toISOString()};applyShiftClockDefaults(record,s);m.shiftProduction[s].push(record);render();toast('Catatan ditambahkan sebagai draft. Klik Simpan Formasi & Produksi untuk menyimpan.')}
 function updateShiftProduction(s,i,k,v){const m=machines.find(x=>x.id===current);if(!m.shiftProduction||!m.shiftProduction[s]||!m.shiftProduction[s][i])return;const r=m.shiftProduction[s][i],previous=r[k];if(!r.id)r.id=crypto.randomUUID();let dateChanged=false;if(k==='date'&&String(v||'')!==String(r.date||'')){r.date=String(v||'');r.leaderSnapshot='';r.manpowerSnapshot=[];r.snapshotTakenAt='';dateChanged=true;applyShiftClockDefaults(r,s,true);}else r[k]=v;if(k==='targetPPIC'&&String(v??'').trim()!==''){const amount=Number(v),config=resolveTargetConfigurationForRecord(m,r);if(!Number.isFinite(amount)||amount<0||!Number.isInteger(amount)){r[k]=previous??'';toast('Target PPIC harus berupa bilangan bulat 0 atau lebih.');render();return}if(amount>0){if(!config){r[k]=previous??'';toast('Varian belum terhubung secara unik ke Daftar Produk Target Bundling.');render();return}const batch=String(config.batch_number||'').trim();if(!batch){r[k]=previous??'';toast('Isi Batch Number secara manual di Target Bundling sebelum mengalokasikan Target PPIC.');render();return}r.targetConfigId=String(config.id);r.batchNumberSnapshot=batch;const info=targetAllocationInfo(config,m.id,s,i);if(info.allocated+amount>info.target){r[k]=previous??'';toast('Alokasi melebihi sisa target induk. Sisa tersedia: '+info.remaining.toLocaleString('id-ID')+' BOX.');render();return}}}if(k==='date')applyShiftClockDefaults(r,s,true);if(String(v??'').trim()!==''&&(!String(r.leaderSnapshot||'').trim()||!Array.isArray(r.manpowerSnapshot)||r.manpowerSnapshot.length===0)){const team=getShiftTeam(m,s),leader=String(team?.leaderName||'').trim(),crew=(team?.members||[]).filter(p=>String(p.name||'').trim()).map(p=>({name:p.name,role:p.role||''}));if(!String(r.leaderSnapshot||'').trim()&&leader)r.leaderSnapshot=leader;if((!Array.isArray(r.manpowerSnapshot)||r.manpowerSnapshot.length===0)&&crew.length)r.manpowerSnapshot=crew;r.snapshotTakenAt=new Date().toISOString()}const target=getShiftTargetProduction(m,r);if(target!==null&&target!==undefined)r.targetBoxes=target;const status=document.getElementById('cloudSyncMessage');if(status)status.textContent=dateChanged?'Tanggal diperbarui. ID arsip, Target PPIC, dan Output manual tetap dipertahankan.':'Draft belum disimpan — klik Simpan Formasi & Produksi.'}
 function removeShiftProduction(s,i){if(!confirm('Hapus catatan produksi Shift '+s+' dari draft? Perubahan berlaku setelah disimpan.'))return;const m=machines.find(x=>x.id===current);m.shiftProduction[s].splice(i,1);render();toast('Penghapusan masih berupa draft. Klik Simpan Formasi & Produksi untuk menerapkan.')}
