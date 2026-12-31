@@ -448,7 +448,7 @@
 
   async function fetchBoxConfigurations() {
     const { data, error } = await client.from('box_configurations')
-      .select('id,product_weight,packaging,pcs,bundles_per_box,description,batch_number,manual_target_ppic,is_active,created_at,updated_at')
+      .select('id,product_weight,packaging,pcs,bundles_per_box,description,batch_number,manual_target_ppic,annual_target_ppic,is_active,created_at,updated_at')
       .order('product_weight', { ascending: true })
       .order('packaging', { ascending: true })
       .order('pcs', { ascending: true })
@@ -484,7 +484,8 @@
           bundles_per_box: Number(row.bundles_per_box),
           description: String(row.description || ''),
           batch_number: String(row.batch_number || '').trim(),
-          manual_target_ppic: Math.max(0, Number(row.manual_target_ppic) || 0),
+          manual_target_ppic: 0,
+          annual_target_ppic: row.annual_target_ppic && typeof row.annual_target_ppic === 'object' ? row.annual_target_ppic : {},
           is_active: row.is_active !== false
         };
         if (!/^[0-9a-f-]{36}$/i.test(String(row.id))) {
@@ -502,7 +503,7 @@
           && Number(previous.bundles_per_box) === payload.bundles_per_box
           && String(previous.description || '') === payload.description
           && String(previous.batch_number || '') === payload.batch_number
-          && Number(previous.manual_target_ppic || 0) === payload.manual_target_ppic
+          && JSON.stringify(previous.annual_target_ppic || {}) === JSON.stringify(payload.annual_target_ppic)
           && Boolean(previous.is_active) === payload.is_active;
         if (unchanged) continue;
         const { error } = await client.from('box_configurations')
@@ -542,7 +543,7 @@
     if (!activeSession || boxConfigSyncing || syncing || hydrating) return;
     try {
       const { data, error } = await client.from('box_configurations')
-        .select('id,product_weight,packaging,pcs,bundles_per_box,description,batch_number,manual_target_ppic,is_active,created_at,updated_at')
+        .select('id,product_weight,packaging,pcs,bundles_per_box,description,batch_number,manual_target_ppic,annual_target_ppic,is_active,created_at,updated_at')
         .order('product_weight', { ascending: true })
         .order('packaging', { ascending: true })
         .order('pcs', { ascending: true })
