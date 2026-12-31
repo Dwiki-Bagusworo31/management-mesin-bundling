@@ -116,8 +116,38 @@
     return data;
   }
 
+  async function updateProductionPlan(id, patch) {
+    if (!activeSession) throw new Error('Sesi login tidak aktif.');
+    if (!id || !patch || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(patch.planned_start_date || ''))) throw new Error('Tanggal rencana produksi tidak valid.');
+    const duration = Number(patch.duration_days);
+    if (!Number.isInteger(duration) || duration < 1 || duration > 365) throw new Error('Durasi harus 1 sampai 365 hari.');
+    const { data, error } = await client.from('production_plans')
+      .update({ planned_start_date: String(patch.planned_start_date), duration_days: duration })
+      .eq('id', id)
+      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,product_name,product_weight,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
+      .single();
+    if (error) throw error;
+    const current = appBridge.getProductionPlans();
+    appBridge.setProductionPlans((Array.isArray(current) ? current : []).map(row => String(row.id) === String(id) ? data : row));
+    setStatus('Rencana produksi diperbarui');
+    return data;
+  }
+
+  async function deleteProductionPlan(id) {
+    if (!activeSession) throw new Error('Sesi login tidak aktif.');
+    if (!id) throw new Error('ID rencana produksi tidak valid.');
+    const { error } = await client.from('production_plans').delete().eq('id', id);
+    if (error) throw error;
+    const current = appBridge.getProductionPlans();
+    appBridge.setProductionPlans((Array.isArray(current) ? current : []).filter(row => String(row.id) !== String(id)));
+    setStatus('Rencana produksi dihapus');
+    return true;
+  }
+
   appBridge.refreshProductionPlans = fetchProductionPlans;
   appBridge.saveProductionPlan = saveProductionPlan;
+  appBridge.updateProductionPlan = updateProductionPlan;
+  appBridge.deleteProductionPlan = deleteProductionPlan;
 
   async function fetchProductionHistory() {
     const rows = [];
