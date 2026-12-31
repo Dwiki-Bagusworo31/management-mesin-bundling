@@ -75,6 +75,48 @@
   appBridge.saveAchievementThreshold = async (value) => { if(!activeSession) throw new Error('Sesi login tidak aktif.'); const {error}=await client.from('app_settings').upsert({setting_key:'achievement_threshold',setting_value:{percent:value},updated_at:new Date().toISOString()},{onConflict:'setting_key'}); if(error) throw error; appBridge.setAchievementThreshold(value); return true; };
   appBridge.saveBoxConfigurations = saveBoxConfigurations;
 
+  async function fetchProductionPlans() {
+    if (!activeSession) throw new Error('Sesi login tidak aktif.');
+    const { data, error } = await client.from('production_plans')
+      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,product_name,product_weight,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    const rows = Array.isArray(data) ? data : [];
+    appBridge.setProductionPlans(rows);
+    return rows;
+  }
+
+  async function saveProductionPlan(plan) {
+    if (!activeSession) throw new Error('Sesi login tidak aktif.');
+    if (!plan || !Number.isInteger(Number(plan.machine_id)) || !String(plan.product_name || '').trim()) throw new Error('Data rencana produksi tidak lengkap.');
+    const payload = {
+      machine_id: Number(plan.machine_id),
+      machine_code_snapshot: String(plan.machine_code_snapshot || ''),
+      machine_name_snapshot: String(plan.machine_name_snapshot || ''),
+      product_name: String(plan.product_name || '').trim(),
+      product_weight: Number(plan.product_weight),
+      packaging: String(plan.packaging || ''),
+      pcs: Number(plan.pcs),
+      bundles_per_box: Number(plan.bundles_per_box),
+      speed_bundles_per_minute: Number(plan.speed_bundles_per_minute),
+      theoretical_boxes_per_hour: Number(plan.theoretical_boxes_per_hour),
+      theoretical_boxes_per_5h: Number(plan.theoretical_boxes_per_5h),
+      theoretical_boxes_per_4_5h: Number(plan.theoretical_boxes_per_4_5h),
+      created_by: activeSession.user.id
+    };
+    const { data, error } = await client.from('production_plans').insert(payload)
+      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,product_name,product_weight,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
+      .single();
+    if (error) throw error;
+    const current = appBridge.getProductionPlans();
+    appBridge.setProductionPlans([data, ...(Array.isArray(current) ? current.filter(row => String(row.id) !== String(data.id)) : [])]);
+    setStatus('Rencana produksi tersimpan di database');
+    return data;
+  }
+
+  appBridge.refreshProductionPlans = fetchProductionPlans;
+  appBridge.saveProductionPlan = saveProductionPlan;
+
   async function fetchProductionHistory() {
     const rows = [];
     const pageSize = 1000;
@@ -665,6 +707,7 @@
       await fetchBoxConfigurations();
       await fetchProductSkuMaster();
       await fetchProductionHistory();
+      await fetchProductionPlans();
       await appBridge.loadAchievementThreshold();
       appBridge.render();
       startRemoteRefresh();
@@ -698,6 +741,7 @@
       await refreshRemoteChanges();
       await refreshBoxConfigurations();
       await refreshProductionHistory();
+      await fetchProductionPlans();
       setStatus('Pemeriksaan database selesai.');
     } finally { button.disabled = false; button.textContent = 'Muat Ulang'; }
   });
