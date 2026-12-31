@@ -78,7 +78,7 @@
   async function fetchProductionPlans() {
     if (!activeSession) throw new Error('Sesi login tidak aktif.');
     const { data, error } = await client.from('production_plans')
-      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,product_name,product_weight,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
+      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,target_config_id,target_batch_id,batch_number_snapshot,target_ppic,target_year,product_name,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
       .order('created_at', { ascending: false });
     if (error) throw error;
     const rows = Array.isArray(data) ? data : [];
@@ -95,6 +95,11 @@
       machine_name_snapshot: String(plan.machine_name_snapshot || ''),
       planned_start_date: String(plan.planned_start_date || ''),
       duration_days: Number(plan.duration_days),
+      target_config_id: String(plan.target_config_id || ''),
+      target_batch_id: String(plan.target_batch_id || ''),
+      batch_number_snapshot: String(plan.batch_number_snapshot || ''),
+      target_ppic: Number(plan.target_ppic || 0),
+      target_year: Number(plan.target_year || new Date().getFullYear()),
       product_name: String(plan.product_name || '').trim(),
       product_weight: Number(plan.product_weight),
       packaging: String(plan.packaging || ''),
@@ -107,7 +112,7 @@
       created_by: activeSession.user.id
     };
     const { data, error } = await client.from('production_plans').insert(payload)
-      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,product_name,product_weight,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
+      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,target_config_id,target_batch_id,batch_number_snapshot,target_ppic,target_year,product_name,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
       .single();
     if (error) throw error;
     const current = appBridge.getProductionPlans();
@@ -124,7 +129,7 @@
     const { data, error } = await client.from('production_plans')
       .update({ planned_start_date: String(patch.planned_start_date), duration_days: duration })
       .eq('id', id)
-      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,product_name,product_weight,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
+      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,target_config_id,target_batch_id,batch_number_snapshot,target_ppic,target_year,product_name,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
       .single();
     if (error) throw error;
     const current = appBridge.getProductionPlans();
