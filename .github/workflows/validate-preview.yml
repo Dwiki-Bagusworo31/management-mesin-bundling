@@ -39,6 +39,11 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           cloud = Path("cloud-sync.js").read_text(encoding="utf-8")
           required = [
+              "saveProductionPlan",
+              "productionPlans",
+              "productionPlanPage",
+              "compat-theory-selection-row",
+              "saveProductionPlanButton",
               "setProductionHistoryRecords",
               "historyProduct",
               "historyLeader",
@@ -53,7 +58,10 @@ jobs:
           for item in ["fetchProductionHistory", "updateProductionRecord", "fetchProductionRecordAudit"]:
               if item not in cloud:
                   missing.append(item)
+          for item in ["fetchProductionPlans", "saveProductionPlan", "production_plans"]:
+              if item not in cloud:
+                  missing.append(item)
           if missing:
-              raise SystemExit("Missing production-history wiring: " + ", ".join(missing))
-          print("Production history UI and cloud wiring checks passed.")
+              raise SystemExit("Missing production-history/plan wiring: " + ", ".join(missing))
+          print("Production history and production plan UI/cloud wiring checks passed.")
           PY
