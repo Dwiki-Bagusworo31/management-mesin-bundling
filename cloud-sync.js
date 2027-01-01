@@ -77,19 +77,44 @@
 
   async function fetchProductionPlans() {
     if (!activeSession) throw new Error('Sesi login tidak aktif.');
-    const { data, error } = await client.from('production_plans')
-      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,target_config_id,target_batch_id,batch_number_snapshot,target_ppic,target_year,product_name,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    const rows = Array.isArray(data) ? data : [];
+    const [plansResult, periodsResult] = await Promise.all([
+      client.from('production_plans')
+        .select('id,planning_period_id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,target_config_id,target_batch_id,batch_number_snapshot,target_ppic,target_year,product_name,product_weight,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
+        .order('created_at', { ascending: false }),
+      client.from('planning_periods')
+        .select('id,period_name,start_date,end_date,status,created_by,created_at')
+        .order('start_date', { ascending: false })
+    ]);
+    if (plansResult.error) throw plansResult.error;
+    if (periodsResult.error) throw periodsResult.error;
+    const rows = Array.isArray(plansResult.data) ? plansResult.data : [];
+    const periods = Array.isArray(periodsResult.data) ? periodsResult.data : [];
     appBridge.setProductionPlans(rows);
+    appBridge.setPlanningPeriods(periods);
     return rows;
   }
 
+  async function createPlanningPeriod(period) {
+    if (!activeSession) throw new Error('Sesi login tidak aktif.');
+    const name = String(period?.period_name || '').trim();
+    const start = String(period?.start_date || '');
+    const end = String(period?.end_date || '');
+    if (!name || !/^\\d{4}-\\d{2}-\\d{2}$/.test(start) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(end) || end < start) throw new Error('Nama atau tanggal periode tidak valid.');
+    const { data, error } = await client.from('planning_periods')
+      .insert({ period_name: name, start_date: start, end_date: end, created_by: activeSession.user.id })
+      .select('id,period_name,start_date,end_date,status,created_by,created_at')
+      .single();
+    if (error) throw error;
+    const current = appBridge.getPlanningPeriods();
+    appBridge.setPlanningPeriods([data, ...(Array.isArray(current) ? current : [])]);
+    appBridge.setActivePlanningPeriodId(data.id);
+    return data;
+  }
   async function saveProductionPlan(plan) {
     if (!activeSession) throw new Error('Sesi login tidak aktif.');
-    if (!plan || !Number.isInteger(Number(plan.machine_id)) || !String(plan.product_name || '').trim()) throw new Error('Data rencana produksi tidak lengkap.');
+    if (!plan || !Number.isInteger(Number(plan.machine_id)) || !String(plan.product_name || '').trim() || !plan.planning_period_id) throw new Error('Data rencana produksi atau periode belum lengkap.');
     const payload = {
+      planning_period_id: String(plan.planning_period_id),
       machine_id: Number(plan.machine_id),
       machine_code_snapshot: String(plan.machine_code_snapshot || ''),
       machine_name_snapshot: String(plan.machine_name_snapshot || ''),
@@ -112,7 +137,7 @@
       created_by: activeSession.user.id
     };
     const { data, error } = await client.from('production_plans').insert(payload)
-      .select('id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,target_config_id,target_batch_id,batch_number_snapshot,target_ppic,target_year,product_name,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
+      .select('id,planning_period_id,machine_id,machine_code_snapshot,machine_name_snapshot,planned_start_date,duration_days,target_config_id,target_batch_id,batch_number_snapshot,target_ppic,target_year,product_name,product_weight,packaging,pcs,bundles_per_box,speed_bundles_per_minute,theoretical_boxes_per_hour,theoretical_boxes_per_5h,theoretical_boxes_per_4_5h,created_by,created_at')
       .single();
     if (error) throw error;
     const current = appBridge.getProductionPlans();
@@ -150,6 +175,7 @@
   }
 
   appBridge.refreshProductionPlans = fetchProductionPlans;
+  appBridge.createPlanningPeriod = createPlanningPeriod;
   appBridge.saveProductionPlan = saveProductionPlan;
   appBridge.updateProductionPlan = updateProductionPlan;
   appBridge.deleteProductionPlan = deleteProductionPlan;
