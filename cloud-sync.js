@@ -99,7 +99,7 @@
     const name = String(period?.period_name || '').trim();
     const start = String(period?.start_date || '');
     const end = String(period?.end_date || '');
-    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(end) || end < start) throw new Error('Nama atau tanggal periode tidak valid.');
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || end < start) throw new Error('Nama atau tanggal periode tidak valid.');
     const { data, error } = await client.from('planning_periods')
       .insert({ period_name: name, start_date: start, end_date: end, created_by: activeSession.user.id })
       .select('id,period_name,start_date,end_date,status,created_by,created_at')
@@ -164,7 +164,7 @@
 
   async function updateProductionPlan(id, patch) {
     if (!activeSession) throw new Error('Sesi login tidak aktif.');
-    if (!id || !patch || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(patch.planned_start_date || ''))) throw new Error('Tanggal rencana produksi tidak valid.');
+    if (!id || !patch || !/^\d{4}-\d{2}-\d{2}$/.test(String(patch.planned_start_date || ''))) throw new Error('Tanggal rencana produksi tidak valid.');
     const duration = Number(patch.duration_days);
     if (!Number.isInteger(duration) || duration < 1 || duration > 365) throw new Error('Durasi harus 1 sampai 365 hari.');
     const { data, error } = await client.from('production_plans')
